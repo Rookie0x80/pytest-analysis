@@ -1,0 +1,178 @@
+# ===== 依赖和包管理 =====
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json.bak
+yarn.lock.bak
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ===== 构建输出 =====
+# 前端构建
+dist/
+build/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+
+# Python构建
+*.egg-info/
+.eggs/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+
+# ===== 环境配置 =====
+# 环境变量文件
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+.env.staging
+
+# Python虚拟环境
+venv/
+env/
+ENV/
+.venv/
+.ENV/
+
+# ===== 缓存和临时文件 =====
+# 测试缓存
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nyc_output
+
+# ESLint缓存
+.eslintcache
+
+# 其他缓存
+.cache/
+.temp/
+*.tmp
+*.temp
+
+# ===== 数据库 =====
+# SQLite数据库
+*.db
+*.sqlite
+*.sqlite3
+
+# PostgreSQL备份
+*.sql
+*.dump
+*.backup
+
+# ===== 日志文件 =====
+*.log
+logs/
+log/
+
+# ===== IDE和编辑器 =====
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# PyCharm/IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+
+# ===== 操作系统 =====
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ===== 部署和打包 =====
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Docker
+.dockerignore
+
+# ===== 特定于项目 =====
+# 前端特定
+# TypeScript增量编译信息
+*.tsbuildinfo
+
+# 后端特定
+# Alembic版本文件（保留migrations但忽略临时文件）
+alembic/versions/*.pyc
+
+# 报告和输出
+reports/
+output/
+screenshots/
+
+# 测试相关
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+
+# ===== 安全和敏感信息 =====
+# 密钥和证书
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# 配置文件（保留示例文件）
+config.json
+settings.json
+!*.example.*
+!*-example.*
