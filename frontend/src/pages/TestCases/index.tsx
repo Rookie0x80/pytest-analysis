@@ -19,7 +19,6 @@ import StatusTag from '../../components/Common/StatusTag';
 import { PytestCase } from '../../types/pytestCase';
 import { TableColumn, FilterOption } from '../../types/common';
 import usePytestCaseStore from '../../stores/pytestCaseStore';
-import dayjs from 'dayjs';
 
 const { Title } = Typography;
 
@@ -133,35 +132,20 @@ const TestCases: React.FC = () => {
       width: 150,
     },
     {
-      key: 'marks',
-      title: '标签',
-      dataIndex: 'marks',
-      width: 200,
-      render: (marks: string[]) => (
-        <Space size={4} wrap>
-          {marks?.slice(0, 3).map(mark => (
-            <StatusTag 
-              key={mark} 
-              status={mark} 
-              type="custom" 
-              customColor="#108ee9"
-              customText={mark}
-            />
-          ))}
-          {marks?.length > 3 && (
-            <span style={{ color: '#999', fontSize: '12px' }}>
-              +{marks.length - 3}
-            </span>
-          )}
-        </Space>
-      ),
-    },
-    {
-      key: 'created_at',
-      title: '创建时间',
-      dataIndex: 'created_at',
-      width: 180,
-      render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm:ss'),
+      key: 'tp_ids',
+      title: 'TP平台用例ID',
+      dataIndex: 'tp_ids',
+      width: 160,
+      render: (tp_ids: string[]) => {
+        if (!tp_ids || tp_ids.length === 0) {
+          return <span style={{ color: '#999' }}>-</span>;
+        }
+        return (
+          <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>
+            {tp_ids.join(', ')}
+          </span>
+        );
+      },
     },
     {
       key: 'actions',
