@@ -5,7 +5,8 @@ from typing import Dict, Any
 from ...core.database import get_db
 from ...schemas.common import ResponseModel, QueryFilter
 from ...schemas.execution import (
-    ExecutionBatchCreate, ExecutionUpdate, ExecutionDelete, ExecutionStatsResponse
+    ExecutionBatchCreate, ExecutionUpdate, ExecutionDelete, ExecutionStatsResponse,
+    TaskGroupResponse, TaskGroupStatsResponse
 )
 from ...services.execution_service import ExecutionService
 
@@ -113,7 +114,7 @@ async def delete_execution(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) 
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/stats", response_model=ResponseModel)
@@ -126,6 +127,40 @@ async def stats_executions(db: Session = Depends(get_db)):
             status="success",
             message="Stats fetched successfully",
             data=ExecutionStatsResponse(**stats).model_dump()
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/task-groups", response_model=ResponseModel)
+async def query_task_groups(
+    query_filter: QueryFilter,
+    db: Session = Depends(get_db)
+):
+    """按任务分组查询执行记录"""
+    try:
+        service = ExecutionService(db)
+        result = service.query_task_groups(query_filter)
+        
+        return ResponseModel(
+            status="success",
+            message="Task groups query successful",
+            data=TaskGroupResponse(**result).model_dump()
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/task-groups/stats", response_model=ResponseModel)
+async def stats_task_groups(db: Session = Depends(get_db)):
+    """获取任务分组统计信息"""
+    try:
+        service = ExecutionService(db)
+        stats = service.stats_task_groups()
+        return ResponseModel(
+            status="success",
+            message="Task groups stats fetched successfully",
+            data=TaskGroupStatsResponse(**stats).model_dump()
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) 

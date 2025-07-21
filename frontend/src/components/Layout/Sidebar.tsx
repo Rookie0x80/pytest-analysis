@@ -5,7 +5,7 @@ import {
   DashboardOutlined,
   FileTextOutlined,
   PlayCircleOutlined,
-  ExperimentOutlined
+  // ExperimentOutlined
 } from '@ant-design/icons';
 
 const { Sider } = Layout;
@@ -35,11 +35,11 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed }) => {
       icon: <PlayCircleOutlined />,
       label: '执行记录',
     },
-    {
-      key: '/test-mock',
-      icon: <ExperimentOutlined />,
-      label: 'Mock测试',
-    },
+    // {
+    //   key: '/test-mock',
+    //   icon: <ExperimentOutlined />,
+    //   label: 'Mock测试',
+    // },
   ];
 
   const handleMenuClick = ({ key }: { key: string }) => {

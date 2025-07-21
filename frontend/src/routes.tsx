@@ -32,6 +32,14 @@ const router = createBrowserRouter([
         element: <Executions />,
       },
       {
+        path: 'executions/cases',
+        element: <Executions />,
+      },
+      {
+        path: 'executions/tasks',
+        element: <Executions />,
+      },
+      {
         path: 'test-mock',
         element: <TestMock />,
       },

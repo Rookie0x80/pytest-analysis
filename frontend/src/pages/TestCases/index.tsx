@@ -1,16 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { 
   Typography, 
   Button, 
   Space, 
   Modal, 
-  message,
-  Popconfirm 
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined,
   EyeOutlined 
 } from '@ant-design/icons';
 import SearchFilter from '../../components/Common/SearchFilter';
@@ -29,10 +24,7 @@ const TestCases: React.FC = () => {
     total,
     searchFilter,
     fetchCases,
-    deleteCase
   } = usePytestCaseStore();
-
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   useEffect(() => {
     fetchCases();
@@ -162,30 +154,6 @@ const TestCases: React.FC = () => {
           >
             查看
           </Button>
-          <Button
-            type="text"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => handleEdit(record)}
-          >
-            编辑
-          </Button>
-          <Popconfirm
-            title="确认删除"
-            description="确定要删除这个测试用例吗？"
-            onConfirm={() => handleDelete(record.id)}
-            okText="确定"
-            cancelText="取消"
-          >
-            <Button
-              type="text"
-              size="small"
-              danger
-              icon={<DeleteOutlined />}
-            >
-              删除
-            </Button>
-          </Popconfirm>
         </Space>
       ),
     },
@@ -285,34 +253,7 @@ const TestCases: React.FC = () => {
     });
   };
 
-  // 编辑用例
-  const handleEdit = (_record: PytestCase) => {
-    message.info('编辑功能开发中...');
-  };
 
-  // 删除用例
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteCase(id);
-      message.success('删除成功');
-    } catch (error) {
-      message.error('删除失败');
-    }
-  };
-
-  // 新建用例
-  const handleCreate = () => {
-    message.info('新建功能开发中...');
-  };
-
-  // 批量删除
-  const handleBatchDelete = () => {
-    if (selectedRowKeys.length === 0) {
-      message.warning('请选择要删除的用例');
-      return;
-    }
-    message.info('批量删除功能开发中...');
-  };
 
   return (
     <div>
@@ -323,23 +264,6 @@ const TestCases: React.FC = () => {
         marginBottom: 24 
       }}>
         <Title level={2}>测试用例</Title>
-        <Space>
-          {selectedRowKeys.length > 0 && (
-            <Button 
-              danger 
-              onClick={handleBatchDelete}
-            >
-              批量删除 ({selectedRowKeys.length})
-            </Button>
-          )}
-          <Button 
-            type="primary" 
-            icon={<PlusOutlined />}
-            onClick={handleCreate}
-          >
-            新建用例
-          </Button>
-        </Space>
       </div>
 
       {/* 搜索筛选区域 */}
@@ -359,10 +283,6 @@ const TestCases: React.FC = () => {
         current={searchFilter.page}
         pageSize={searchFilter.limit}
         onPageChange={handlePageChange}
-        rowSelection={{
-          selectedRowKeys,
-          onChange: setSelectedRowKeys,
-        }}
         style={{ marginTop: 16 }}
       />
     </div>

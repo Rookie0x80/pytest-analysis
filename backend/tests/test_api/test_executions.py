@@ -297,3 +297,242 @@ class TestExecutionsAPI:
         data = response.json()
         assert data["data"]["total"] == 1
         assert data["data"]["items"][0]["pytest_case_id"] == "./case/test_login.py::TestAuth::test_login" 
+
+    def test_task_groups_query_basic(self, client, sample_execution_data):
+        """测试基本任务分组查询"""
+        # 创建测试数据 - 同一任务不同用例
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["status"] = "passed"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["status"] = "failed"
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": [exec_data_1, exec_data_2]}
+        )
+        
+        # 查询任务分组
+        response = client.post(
+            "/api/v1/executions/task-groups",
+            json={}
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert "data" in data
+        assert "total" in data["data"]
+        assert "items" in data["data"]
+        
+        # 验证分组结果
+        if data["data"]["total"] > 0:
+            group = data["data"]["items"][0]
+            assert "task_name" in group
+            assert "case_count" in group
+            assert "start_time" in group
+            assert "failed_count" in group
+            assert "success_rate" in group
+
+    def test_task_groups_query_multiple_groups(self, client, sample_execution_data):
+        """测试多任务分组查询"""
+        # 创建不同任务的测试数据
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "任务A"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["status"] = "passed"
+        exec_data_1["report_url"] = "http://report1.com"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "任务A"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["status"] = "failed"
+        exec_data_2["report_url"] = "http://report1.com"
+        
+        exec_data_3 = sample_execution_data.copy()
+        exec_data_3["task_name"] = "任务B"
+        exec_data_3["pytest_case_id"] = "test_case_3"
+        exec_data_3["status"] = "passed"
+        exec_data_3["report_url"] = "http://report2.com"
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": [exec_data_1, exec_data_2, exec_data_3]}
+        )
+        
+        # 查询任务分组
+        response = client.post(
+            "/api/v1/executions/task-groups",
+            json={}
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert data["data"]["total"] >= 2  # 至少有2个分组
+        
+        # 验证分组数据
+        groups = data["data"]["items"]
+        task_a_group = next((g for g in groups if g["task_name"] == "任务A"), None)
+        task_b_group = next((g for g in groups if g["task_name"] == "任务B"), None)
+        
+        if task_a_group:
+            assert task_a_group["case_count"] == 2
+            assert task_a_group["failed_count"] == 1
+            assert task_a_group["success_rate"] == 50.0
+            
+        if task_b_group:
+            assert task_b_group["case_count"] == 1
+            assert task_b_group["failed_count"] == 0
+            assert task_b_group["success_rate"] == 100.0
+
+    def test_task_groups_query_with_pagination(self, client, sample_execution_data):
+        """测试任务分组查询分页功能"""
+        # 创建多个不同任务的数据
+        executions = []
+        for i in range(5):
+            exec_data = sample_execution_data.copy()
+            exec_data["task_name"] = f"任务{i}"
+            exec_data["pytest_case_id"] = f"test_case_{i}"
+            exec_data["report_url"] = f"http://report{i}.com"
+            executions.append(exec_data)
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": executions}
+        )
+        
+        # 查询第一页（每页2条）
+        response = client.post(
+            "/api/v1/executions/task-groups",
+            json={"page": 1, "limit": 2}
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert len(data["data"]["items"]) <= 2
+        assert data["data"]["total"] >= 5
+
+    def test_task_groups_query_with_filter(self, client, sample_execution_data):
+        """测试任务分组查询过滤功能"""
+        # 创建测试数据
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "测试任务"
+        exec_data_1["status"] = "passed"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "其他任务"
+        exec_data_2["status"] = "failed"
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": [exec_data_1, exec_data_2]}
+        )
+        
+        # 按任务名称过滤
+        response = client.post(
+            "/api/v1/executions/task-groups",
+            json={"filter": {"task_name": "测试任务"}}
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        
+        # 验证过滤结果
+        if data["data"]["total"] > 0:
+            groups = data["data"]["items"]
+            for group in groups:
+                assert group["task_name"] == "测试任务"
+
+    def test_task_groups_query_with_sort(self, client, sample_execution_data):
+        """测试任务分组查询排序功能"""
+        # 创建不同用例数量的任务
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "任务A"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "任务B"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["report_url"] = "http://report2.com"
+        
+        exec_data_3 = sample_execution_data.copy()
+        exec_data_3["task_name"] = "任务B"
+        exec_data_3["pytest_case_id"] = "test_case_3"
+        exec_data_3["report_url"] = "http://report2.com"
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": [exec_data_1, exec_data_2, exec_data_3]}
+        )
+        
+        # 按用例数量降序排序
+        response = client.post(
+            "/api/v1/executions/task-groups",
+            json={"sort": {"case_count": "desc"}}
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        
+        # 验证排序结果
+        if len(data["data"]["items"]) >= 2:
+            items = data["data"]["items"]
+            # 第一个应该是用例数量最多的
+            assert items[0]["case_count"] >= items[1]["case_count"] 
+
+    def test_task_groups_stats(self, client, sample_execution_data):
+        """测试任务分组统计接口"""
+        # 创建测试数据 - 不同任务和状态
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "任务A"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["status"] = "passed"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "任务A"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["status"] = "failed"
+        
+        exec_data_3 = sample_execution_data.copy()
+        exec_data_3["task_name"] = "任务B"
+        exec_data_3["pytest_case_id"] = "test_case_3"
+        exec_data_3["status"] = "passed"
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": [exec_data_1, exec_data_2, exec_data_3]}
+        )
+        
+        # 获取任务分组统计
+        response = client.get("/api/v1/executions/task-groups/stats")
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert "data" in data
+        
+        stats = data["data"]
+        assert "total_tasks" in stats
+        assert "total_cases" in stats
+        assert "avg_success_rate" in stats
+        assert "failed_tasks" in stats
+        assert "today_tasks" in stats
+        assert "avg_duration" in stats
+        
+        # 验证统计数据
+        assert stats["total_tasks"] >= 2  # 至少有2个任务
+        assert stats["total_cases"] >= 3  # 至少有3个用例
+        assert stats["failed_tasks"] >= 1  # 至少有1个失败的任务
+        assert 0 <= stats["avg_success_rate"] <= 100  # 成功率在0-100之间 

@@ -42,9 +42,9 @@ const Dashboard: React.FC = () => {
       // 设置统计数据
       setSummaryData({
         totalCases: caseStats.total,
-        totalExecutions: executionStats.total,
-        successRate: executionStats.success_rate,
-        todayExecutions: executionStats.today_count,
+        totalExecutions: executionStats.data?.total || 0,
+        successRate: executionStats.data?.success_rate || 0,
+        todayExecutions: executionStats.data?.today_count || 0,
       });
 
       // 设置最近执行记录

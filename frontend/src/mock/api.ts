@@ -1,5 +1,5 @@
 import { PytestCase, PytestCaseBatchCreate } from '../types/pytestCase';
-import { Execution, ExecutionBatchCreate } from '../types/execution';
+import { Execution, ExecutionBatchCreate, TaskGroupResponse, TaskGroupItem } from '../types/execution';
 import { ApiResponse, QueryFilter, PaginatedResponse, BatchCreateResponse } from '../types/common';
 import { mockDataGenerator } from './data';
 
@@ -298,6 +298,70 @@ export const mockApi = {
       return createApiResponse(result, 'Query successful');
     },
 
+    // 查询任务分组
+    queryTaskGroups: async (params: QueryFilter): Promise<ApiResponse<TaskGroupResponse>> => {
+      await delay();
+
+      let executions = mockDataGenerator.getExecutions();
+
+      // 应用筛选
+      if (params.filter) {
+        executions = applyFilters(executions, params.filter);
+      }
+
+      // 按 task_name 和 report_url 分组
+      const groups = new Map<string, Execution[]>();
+      
+      executions.forEach(execution => {
+        const groupKey = `${execution.task_name}|${execution.report_url || ''}`;
+        if (!groups.has(groupKey)) {
+          groups.set(groupKey, []);
+        }
+        groups.get(groupKey)!.push(execution);
+      });
+
+      // 计算分组统计信息
+      const groupItems: TaskGroupItem[] = Array.from(groups.entries()).map(([groupKey, executions]) => {
+        const [task_name, report_url] = groupKey.split('|');
+        const case_count = executions.length;
+        const failed_count = executions.filter(e => e.status === 'failed').length;
+        const success_count = executions.filter(e => e.status === 'passed').length;
+        const success_rate = case_count > 0 ? (success_count / case_count) * 100 : 0;
+        
+        const start_times = executions.map(e => new Date(e.start_time)).sort((a, b) => a.getTime() - b.getTime());
+        const end_times = executions.map(e => e.end_time ? new Date(e.end_time) : null).filter(Boolean).sort((a, b) => b!.getTime() - a!.getTime());
+        
+        return {
+          task_name,
+          report_url: report_url || undefined,
+          case_count,
+          start_time: start_times[0].toISOString(),
+          end_time: end_times.length > 0 ? end_times[0]!.toISOString() : undefined,
+          failed_count,
+          success_rate: Math.round(success_rate * 100) / 100
+        };
+      });
+
+      // 应用排序
+      let sortedItems = groupItems;
+      if (params.sort) {
+        sortedItems = applySorting(groupItems, params.sort);
+      } else {
+        // 默认按开始时间倒序
+        sortedItems = applySorting(groupItems, { start_time: 'desc' });
+      }
+
+      // 应用分页
+      const result = applyPagination(sortedItems, params.page, params.limit);
+
+      const response: TaskGroupResponse = {
+        total: result.total,
+        items: result.items
+      };
+
+      return createApiResponse(response, 'Task groups query successful');
+    },
+
     update: async (id: number, updates: Partial<Execution>): Promise<ApiResponse<Execution>> => {
       await delay();
 
@@ -330,8 +394,14 @@ export const mockApi = {
       return createApiResponse(result, 'Query successful');
     },
 
-    // 计算统计信息
-    calculateStats: async () => {
+    // 获取执行统计信息
+    stats: async (): Promise<ApiResponse<{
+      total: number;
+      by_status: Record<string, number>;
+      success_rate: number;
+      avg_duration: number;
+      today_count: number;
+    }>> => {
       await delay(100);
 
       const executions = mockDataGenerator.getExecutions();
@@ -380,7 +450,96 @@ export const mockApi = {
         stats.avg_duration = totalDuration / durationCount;
       }
 
-      return stats;
+      return createApiResponse(stats, 'Stats fetched successfully');
+    },
+
+    // 计算统计信息 (向后兼容)
+    calculateStats: async () => {
+      const response = await mockApi.executions.stats();
+      return response.data || {
+        total: 0,
+        by_status: {},
+        success_rate: 0,
+        avg_duration: 0,
+        today_count: 0
+      };
+    },
+
+    // 获取任务分组统计信息
+    taskGroupsStats: async (): Promise<ApiResponse<{
+      total_tasks: number;
+      total_cases: number;
+      avg_success_rate: number;
+      failed_tasks: number;
+      today_tasks: number;
+      avg_duration: number;
+    }>> => {
+      await delay(100);
+
+      const executions = mockDataGenerator.getExecutions();
+      
+      // 按 task_name 和 report_url 分组
+      const groups = new Map<string, Execution[]>();
+      
+      executions.forEach(execution => {
+        const groupKey = `${execution.task_name}|${execution.report_url || ''}`;
+        if (!groups.has(groupKey)) {
+          groups.set(groupKey, []);
+        }
+        groups.get(groupKey)!.push(execution);
+      });
+
+      // 计算统计信息
+      const groupItems = Array.from(groups.values());
+      const totalTasks = groupItems.length;
+      const totalCases = executions.length;
+      const failedTasks = groupItems.filter(group => 
+        group.some(execution => execution.status === 'failed')
+      ).length;
+
+      // 计算平均成功率（基于任务级别）
+      let avgSuccessRate = 0;
+      if (totalTasks > 0) {
+        const successRates = groupItems.map(group => {
+          const passedCount = group.filter(e => e.status === 'passed').length;
+          return (passedCount / group.length) * 100;
+        });
+        avgSuccessRate = successRates.reduce((sum, rate) => sum + rate, 0) / successRates.length;
+      }
+
+      // 今日任务数
+      const today = new Date().toISOString().split('T')[0];
+      const todayTasks = groupItems.filter(group => 
+        group.some(execution => execution.start_time.startsWith(today))
+      ).length;
+
+      // 平均任务执行时长（分钟）
+      let avgDuration = 0;
+      const completedGroups = groupItems.filter(group => 
+        group.every(execution => execution.end_time)
+      );
+      
+      if (completedGroups.length > 0) {
+        const durations = completedGroups.map(group => {
+          const startTimes = group.map(e => new Date(e.start_time).getTime());
+          const endTimes = group.map(e => new Date(e.end_time!).getTime());
+          const minStart = Math.min(...startTimes);
+          const maxEnd = Math.max(...endTimes);
+          return (maxEnd - minStart) / 1000; // 秒
+        });
+        avgDuration = durations.reduce((sum, d) => sum + d, 0) / durations.length;
+      }
+
+      const stats = {
+        total_tasks: totalTasks,
+        total_cases: totalCases,
+        avg_success_rate: Math.round(avgSuccessRate * 100) / 100,
+        failed_tasks: failedTasks,
+        today_tasks: todayTasks,
+        avg_duration: Math.round(avgDuration * 100) / 100
+      };
+
+      return createApiResponse(stats, 'Task groups stats fetched successfully');
     }
   }
 }; 

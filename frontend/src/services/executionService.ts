@@ -1,7 +1,8 @@
 import { post } from '../utils/request';
 import { 
   Execution,
-  ExecutionBatchCreate
+  ExecutionBatchCreate,
+  TaskGroupResponse
 } from '../types/execution';
 import { ApiResponse, QueryFilter, PaginatedResponse, BatchCreateResponse } from '../types/common';
 import { config } from '../utils/config';
@@ -24,6 +25,14 @@ const executionService = {
       return mockApi.executions.query(params);
     }
     return post('/executions/query', params);
+  },
+
+  // 查询任务分组
+  queryTaskGroups: (params: QueryFilter): Promise<ApiResponse<TaskGroupResponse>> => {
+    if (config.useMock) {
+      return mockApi.executions.queryTaskGroups(params);
+    }
+    return post('/executions/task-groups', params);
   },
 
   // 获取单个执行记录
@@ -87,90 +96,63 @@ const executionService = {
   }> => {
     try {
       if (config.useMock) {
-        // 使用mock数据统计
-        return await mockApi.executions.calculateStats();
+        const result = await mockApi.executions.calculateStats();
+        return result || {
+          total: 0,
+          by_status: {},
+          success_rate: 0,
+          avg_duration: 0,
+          today_count: 0
+        };
       }
       
-      // 获取全部数据
-      const response = await post<PaginatedResponse<Execution>>('/executions/query', {});
-      const executions = response.data?.items || [];
-      const total = response.data?.total || 0;
-      
-      // 获取今天的数据
-      const today = new Date().toISOString().split('T')[0];
-      const todayExecutions = executions.filter(item => 
-        item.created_at && item.created_at.startsWith(today)
-      );
-      
-      // 初始化统计对象
-      const stats = {
-        total: total,
-        by_status: {} as Record<string, number>,
+      const response = await get('/executions/stats');
+      return response.data || {
+        total: 0,
+        by_status: {},
         success_rate: 0,
         avg_duration: 0,
-        today_count: todayExecutions.length,
+        today_count: 0
       };
-      
-      let totalDuration = 0;
-      let durationCount = 0;
-      let successCount = 0;
-      
-      // 统计数据
-      executions.forEach(item => {
-        // 按状态统计
-        if (item.status) {
-          stats.by_status[item.status] = (stats.by_status[item.status] || 0) + 1;
-        }
-        
-        // 成功率计算
-        if (item.status === 'passed') {
-          successCount++;
-        }
-        
-        // 平均耗时计算
-        if (item.duration && item.duration > 0) {
-          totalDuration += item.duration;
-          durationCount++;
-        }
-      });
-      
-      // 计算成功率
-      if (executions.length > 0) {
-        stats.success_rate = (successCount / executions.length) * 100;
-      }
-      
-      // 计算平均耗时
-      if (durationCount > 0) {
-        stats.avg_duration = totalDuration / durationCount;
-      }
-      
-      return stats;
     } catch (error) {
-      console.error('Failed to calculate execution stats:', error);
+      console.error('Failed to calculate stats:', error);
       return {
         total: 0,
         by_status: {},
         success_rate: 0,
         avg_duration: 0,
-        today_count: 0,
+        today_count: 0
       };
     }
   },
 
-  // 获取统计信息（新接口）
-  stats: async (): Promise<{
+  // 获取执行统计信息
+  stats: (): Promise<ApiResponse<{
     total: number;
     by_status: Record<string, number>;
     success_rate: number;
     avg_duration: number;
     today_count: number;
-  }> => {
+  }>> => {
     if (config.useMock) {
-      // 使用mock数据统计
-      return await mockApi.executions.calculateStats();
+      return mockApi.executions.stats();
     }
-    const result = await get('/executions/stats');
-    return result.data;
+    return get('/executions/stats');
+  },
+
+  // 获取任务分组统计信息
+  taskGroupsStats: (): Promise<ApiResponse<{
+    total_tasks: number;
+    total_cases: number;
+    avg_success_rate: number;
+    failed_tasks: number;
+    today_tasks: number;
+    avg_duration: number;
+  }>> => {
+    if (config.useMock) {
+      return mockApi.executions.taskGroupsStats();
+    }
+    return get('/executions/task-groups/stats');
   }
 };
 

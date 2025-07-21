@@ -5,7 +5,7 @@ from .pytest_case import (
 )
 from .execution import (
     ExecutionCreate, ExecutionUpdate, ExecutionDelete,
-    ExecutionBatchCreate, ExecutionResponse
+    ExecutionBatchCreate, ExecutionResponse, TaskGroupItem, TaskGroupResponse
 )
 
 __all__ = [
@@ -13,5 +13,5 @@ __all__ = [
     "PytestCaseCreate", "PytestCaseUpdate", "PytestCaseDelete", 
     "PytestCaseBatchCreate", "PytestCaseResponse",
     "ExecutionCreate", "ExecutionUpdate", "ExecutionDelete",
-    "ExecutionBatchCreate", "ExecutionResponse"
+    "ExecutionBatchCreate", "ExecutionResponse", "TaskGroupItem", "TaskGroupResponse"
 ] 

@@ -77,10 +77,12 @@ class MockDataGenerator {
   private generateMockExecutions(): void {
     const statuses = ['passed', 'failed', 'skipped', 'error'];
     const statusWeights = [0.7, 0.2, 0.08, 0.02]; // 70%通过，20%失败，8%跳过，2%错误
+    const taskNames = ['登录功能测试', '用户注册流程', '商品搜索验证', '订单创建测试', '支付流程验证', '数据导入任务', '权限控制测试', '性能基准测试', 'API接口测试', '前端UI测试'];
 
     for (let i = 1; i <= 200; i++) {
       const caseIndex = Math.floor(Math.random() * this.mockCases.length);
       const selectedCase = this.mockCases[caseIndex];
+      const taskName = taskNames[Math.floor(Math.random() * taskNames.length)];
       
       // 根据权重选择状态
       let status = 'passed';
@@ -105,6 +107,7 @@ class MockDataGenerator {
       const mockExecution: Execution = {
         id: i,
         pytest_case_id: selectedCase.case_id,
+        task_name: taskName,
         status,
         start_time: startDate.toISOString(),
         end_time: status === 'running' ? undefined : endDate.toISOString(),

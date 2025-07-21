@@ -201,3 +201,221 @@ class TestExecutionService:
         assert result.failed_count == 0
         assert result.created_items[0]["end_time"] is None
         assert result.created_items[0]["duration"] is None 
+
+    def test_query_task_groups_basic(self, db_session, sample_execution_data):
+        """测试基本任务分组查询"""
+        service = ExecutionService(db_session)
+        
+        # 创建同一任务的不同执行记录
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["status"] = "passed"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["status"] = "failed"
+        
+        batch_data = ExecutionBatchCreate(
+            executions=[
+                ExecutionCreate(**exec_data_1),
+                ExecutionCreate(**exec_data_2)
+            ]
+        )
+        service.create_executions(batch_data)
+        
+        # 查询任务分组
+        query_filter = QueryFilter()
+        result = service.query_task_groups(query_filter)
+        
+        assert "total" in result
+        assert "items" in result
+        assert result["total"] >= 1
+        
+        if result["items"]:
+            group = result["items"][0]
+            assert "task_name" in group
+            assert "case_count" in group
+            assert "start_time" in group
+            assert "failed_count" in group
+            assert "success_rate" in group
+            assert group["case_count"] == 2
+            assert group["failed_count"] == 1
+            assert group["success_rate"] == 50.0
+
+    def test_query_task_groups_multiple_groups(self, db_session, sample_execution_data):
+        """测试多任务分组查询"""
+        service = ExecutionService(db_session)
+        
+        # 创建不同任务的执行记录
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "任务A"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["status"] = "passed"
+        exec_data_1["report_url"] = "http://report1.com"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "任务B"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["status"] = "failed"
+        exec_data_2["report_url"] = "http://report2.com"
+        
+        exec_data_3 = sample_execution_data.copy()
+        exec_data_3["task_name"] = "任务B"
+        exec_data_3["pytest_case_id"] = "test_case_3"
+        exec_data_3["status"] = "passed"
+        exec_data_3["report_url"] = "http://report2.com"
+        
+        batch_data = ExecutionBatchCreate(
+            executions=[
+                ExecutionCreate(**exec_data_1),
+                ExecutionCreate(**exec_data_2),
+                ExecutionCreate(**exec_data_3)
+            ]
+        )
+        service.create_executions(batch_data)
+        
+        # 查询任务分组
+        query_filter = QueryFilter()
+        result = service.query_task_groups(query_filter)
+        
+        assert result["total"] == 2  # 应该有2个分组
+        
+        # 验证分组数据
+        groups = {g["task_name"]: g for g in result["items"]}
+        
+        assert "任务A" in groups
+        assert "任务B" in groups
+        
+        assert groups["任务A"]["case_count"] == 1
+        assert groups["任务A"]["failed_count"] == 0
+        assert groups["任务A"]["success_rate"] == 100.0
+        
+        assert groups["任务B"]["case_count"] == 2
+        assert groups["任务B"]["failed_count"] == 1
+        assert groups["任务B"]["success_rate"] == 50.0
+
+    def test_query_task_groups_with_filter(self, db_session, sample_execution_data):
+        """测试任务分组查询过滤功能"""
+        service = ExecutionService(db_session)
+        
+        # 创建不同任务的执行记录
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "目标任务"
+        exec_data_1["status"] = "passed"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "其他任务"
+        exec_data_2["status"] = "failed"
+        
+        batch_data = ExecutionBatchCreate(
+            executions=[
+                ExecutionCreate(**exec_data_1),
+                ExecutionCreate(**exec_data_2)
+            ]
+        )
+        service.create_executions(batch_data)
+        
+        # 按任务名称过滤查询
+        query_filter = QueryFilter(filter={"task_name": "目标任务"})
+        result = service.query_task_groups(query_filter)
+        
+        assert result["total"] == 1
+        assert len(result["items"]) == 1
+        assert result["items"][0]["task_name"] == "目标任务"
+
+    def test_query_task_groups_with_pagination(self, db_session, sample_execution_data):
+        """测试任务分组查询分页功能"""
+        service = ExecutionService(db_session)
+        
+        # 创建多个不同任务的执行记录
+        executions = []
+        for i in range(5):
+            exec_data = sample_execution_data.copy()
+            exec_data["task_name"] = f"任务{i}"
+            exec_data["pytest_case_id"] = f"test_case_{i}"
+            exec_data["report_url"] = f"http://report{i}.com"
+            executions.append(ExecutionCreate(**exec_data))
+        
+        batch_data = ExecutionBatchCreate(executions=executions)
+        service.create_executions(batch_data)
+        
+        # 查询第一页（每页2条）
+        query_filter = QueryFilter(page=1, limit=2)
+        result = service.query_task_groups(query_filter)
+        
+        assert result["total"] == 5  # 总共5个分组
+        assert len(result["items"]) == 2  # 返回2条
+
+    def test_query_task_groups_with_sort(self, db_session, sample_execution_data):
+        """测试任务分组查询排序功能"""
+        service = ExecutionService(db_session)
+        
+        # 创建不同用例数量的任务
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "任务A"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["report_url"] = "http://report1.com"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "任务B"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["report_url"] = "http://report2.com"
+        
+        exec_data_3 = sample_execution_data.copy()
+        exec_data_3["task_name"] = "任务B"
+        exec_data_3["pytest_case_id"] = "test_case_3"
+        exec_data_3["report_url"] = "http://report2.com"
+        
+        batch_data = ExecutionBatchCreate(
+            executions=[
+                ExecutionCreate(**exec_data_1),
+                ExecutionCreate(**exec_data_2),
+                ExecutionCreate(**exec_data_3)
+            ]
+        )
+        service.create_executions(batch_data)
+        
+        # 按用例数量降序排序
+        query_filter = QueryFilter(sort={"case_count": "desc"})
+        result = service.query_task_groups(query_filter)
+        
+        assert len(result["items"]) == 2
+        # 任务B有2个用例，任务A有1个用例
+        assert result["items"][0]["case_count"] >= result["items"][1]["case_count"]
+        
+    def test_query_task_groups_different_report_urls(self, db_session, sample_execution_data):
+        """测试相同任务名不同报告URL的分组"""
+        service = ExecutionService(db_session)
+        
+        # 创建相同任务名但不同报告URL的执行记录
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "相同任务"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["report_url"] = "http://report1.com"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "相同任务"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["report_url"] = "http://report2.com"
+        
+        batch_data = ExecutionBatchCreate(
+            executions=[
+                ExecutionCreate(**exec_data_1),
+                ExecutionCreate(**exec_data_2)
+            ]
+        )
+        service.create_executions(batch_data)
+        
+        # 查询任务分组
+        query_filter = QueryFilter()
+        result = service.query_task_groups(query_filter)
+        
+        # 应该有2个分组，因为report_url不同
+        assert result["total"] == 2
+        assert len(result["items"]) == 2
+        
+        # 两个分组的任务名称相同但report_url不同
+        for group in result["items"]:
+            assert group["task_name"] == "相同任务"
+            assert group["case_count"] == 1
+            assert group["report_url"] in ["http://report1.com", "http://report2.com"] 

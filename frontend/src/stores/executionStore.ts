@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import { Execution, ExecutionCreate, ExecutionBatchCreate } from '../types/execution';
+import { Execution, ExecutionCreate, ExecutionBatchCreate, TaskGroupItem } from '../types/execution';
 import { QueryFilter } from '../types/common';
 import executionService from '../services/executionService';
 
@@ -8,19 +8,28 @@ interface ExecutionStore {
   // 状态
   executions: Execution[];
   currentExecution: Execution | null;
+  taskGroups: TaskGroupItem[];
   loading: boolean;
+  taskGroupsLoading: boolean;
   total: number;
+  taskGroupsTotal: number;
   searchFilter: QueryFilter;
+  taskGroupsFilter: QueryFilter;
   
   // Actions
   setExecutions: (executions: Execution[]) => void;
   setCurrentExecution: (execution: Execution | null) => void;
+  setTaskGroups: (taskGroups: TaskGroupItem[]) => void;
   setLoading: (loading: boolean) => void;
+  setTaskGroupsLoading: (loading: boolean) => void;
   setTotal: (total: number) => void;
+  setTaskGroupsTotal: (total: number) => void;
   setSearchFilter: (filter: QueryFilter) => void;
+  setTaskGroupsFilter: (filter: QueryFilter) => void;
   
   // 异步操作
   fetchExecutions: (filter?: QueryFilter) => Promise<void>;
+  fetchTaskGroups: (filter?: QueryFilter) => Promise<void>;
   fetchExecutionById: (id: number) => Promise<void>;
   fetchExecutionsByCaseId: (caseId: string) => Promise<void>;
   fetchRecentExecutions: (limit?: number) => Promise<void>;
@@ -31,6 +40,7 @@ interface ExecutionStore {
   
   // 重置状态
   reset: () => void;
+  resetTaskGroups: () => void;
 }
 
 const useExecutionStore = create<ExecutionStore>()(
@@ -39,16 +49,24 @@ const useExecutionStore = create<ExecutionStore>()(
       // 初始状态
       executions: [],
       currentExecution: null,
+      taskGroups: [],
       loading: false,
+      taskGroupsLoading: false,
       total: 0,
+      taskGroupsTotal: 0,
       searchFilter: { page: 1, limit: 10 },
+      taskGroupsFilter: { page: 1, limit: 10 },
       
       // 同步操作
       setExecutions: (executions) => set({ executions }),
       setCurrentExecution: (execution) => set({ currentExecution: execution }),
+      setTaskGroups: (taskGroups) => set({ taskGroups }),
       setLoading: (loading) => set({ loading }),
+      setTaskGroupsLoading: (loading) => set({ taskGroupsLoading: loading }),
       setTotal: (total) => set({ total }),
+      setTaskGroupsTotal: (total) => set({ taskGroupsTotal: total }),
       setSearchFilter: (filter) => set({ searchFilter: filter }),
+      setTaskGroupsFilter: (filter) => set({ taskGroupsFilter: filter }),
       
       // 异步操作
       fetchExecutions: async (filter) => {
@@ -68,6 +86,26 @@ const useExecutionStore = create<ExecutionStore>()(
           console.error('Failed to fetch executions:', error);
         } finally {
           set({ loading: false });
+        }
+      },
+
+      fetchTaskGroups: async (filter) => {
+        set({ taskGroupsLoading: true });
+        try {
+          const queryFilter = filter || get().taskGroupsFilter;
+          const response = await executionService.queryTaskGroups(queryFilter);
+          
+          if (response.data) {
+            set({ 
+              taskGroups: response.data.items,
+              taskGroupsTotal: response.data.total,
+              taskGroupsFilter: queryFilter
+            });
+          }
+        } catch (error) {
+          console.error('Failed to fetch task groups:', error);
+        } finally {
+          set({ taskGroupsLoading: false });
         }
       },
       
@@ -198,9 +236,20 @@ const useExecutionStore = create<ExecutionStore>()(
       reset: () => set({
         executions: [],
         currentExecution: null,
+        taskGroups: [],
         loading: false,
+        taskGroupsLoading: false,
         total: 0,
-        searchFilter: { page: 1, limit: 10 }
+        taskGroupsTotal: 0,
+        searchFilter: { page: 1, limit: 10 },
+        taskGroupsFilter: { page: 1, limit: 10 }
+      }),
+
+      resetTaskGroups: () => set({
+        taskGroups: [],
+        taskGroupsLoading: false,
+        taskGroupsTotal: 0,
+        taskGroupsFilter: { page: 1, limit: 10 }
       })
     }),
     {

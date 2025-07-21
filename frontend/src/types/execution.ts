@@ -34,9 +34,27 @@ export interface ExecutionBatchCreate {
   executions: ExecutionCreate[];
 }
 
+// 任务分组项
+export interface TaskGroupItem {
+  task_name: string;
+  report_url?: string;
+  case_count: number;
+  start_time: string;
+  end_time?: string;
+  failed_count: number;
+  success_rate: number;
+}
+
+// 任务分组查询响应
+export interface TaskGroupResponse {
+  total: number;
+  items: TaskGroupItem[];
+}
+
 // 执行记录筛选条件
 export interface ExecutionFilter {
   pytest_case_id?: string;
+  task_name?: string;
   status?: string | string[];
   start_time_start?: string;
   start_time_end?: string;
