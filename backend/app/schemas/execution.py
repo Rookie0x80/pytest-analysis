@@ -6,6 +6,7 @@ from datetime import datetime
 class ExecutionBase(BaseModel):
     """执行记录基础模式"""
     pytest_case_id: str = Field(..., description="关联测试用例ID")
+    task_name: str = Field(..., description="任务名称")
     status: str = Field(..., description="执行状态")
     start_time: datetime = Field(..., description="开始时间")
     end_time: Optional[datetime] = Field(None, description="结束时间")

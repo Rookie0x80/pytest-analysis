@@ -74,6 +74,7 @@ def sample_execution_data():
     """执行记录数据fixture"""
     return {
         "pytest_case_id": "./case/test_login.py::TestAuth::test_login",
+        "task_name": "登录功能测试",
         "status": "passed",
         "start_time": "2023-10-01T10:00:00",
         "end_time": "2023-10-01T10:05:00",

@@ -230,6 +230,7 @@ class TestExecutionsAPI:
         """测试创建包含最少必要字段的执行记录"""
         minimal_data = {
             "pytest_case_id": "./test_minimal.py::test_function",
+            "task_name": "最小API测试",
             "status": "passed",
             "start_time": "2023-10-01T10:00:00"
         }

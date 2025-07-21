@@ -54,6 +54,7 @@ class TestExecutionModel:
         """测试创建包含最少必要字段的执行记录"""
         minimal_data = {
             "pytest_case_id": "./test_minimal.py::test_function",
+            "task_name": "最小测试用例",
             "status": "passed",
             "start_time": datetime(2023, 10, 1, 10, 0, 0)
         }
@@ -77,6 +78,7 @@ class TestExecutionModel:
         for i, status in enumerate(statuses):
             exec_data = {
                 "pytest_case_id": f"./test_{i}.py::test_function",
+                "task_name": f"状态测试{i}",
                 "status": status,
                 "start_time": datetime(2023, 10, 1, 10, i, 0)
             }
@@ -98,6 +100,7 @@ class TestExecutionModel:
         """测试可选字段为None的执行记录"""
         exec_data = {
             "pytest_case_id": "./test_null.py::test_function",
+            "task_name": "空字段测试",
             "status": "passed",
             "start_time": datetime(2023, 10, 1, 10, 0, 0),
             "end_time": None,
@@ -120,6 +123,7 @@ class TestExecutionModel:
         """测试包含浮点数执行时长的记录"""
         exec_data = {
             "pytest_case_id": "./test_float.py::test_function",
+            "task_name": "浮点时长测试",
             "status": "passed",
             "start_time": datetime(2023, 10, 1, 10, 0, 0),
             "end_time": datetime(2023, 10, 1, 10, 5, 30),
@@ -141,6 +145,7 @@ class TestExecutionModel:
         
         exec_data = {
             "pytest_case_id": "./test_time.py::test_function",
+            "task_name": "时间字段测试",
             "status": "passed",
             "start_time": start_time,
             "end_time": end_time,
@@ -163,6 +168,7 @@ class TestExecutionModel:
         
         exec_data = {
             "pytest_case_id": "./test_long_urls.py::test_function",
+            "task_name": "长URL测试",
             "status": "passed",
             "start_time": datetime(2023, 10, 1, 10, 0, 0),
             "report_url": long_report_url,
@@ -189,6 +195,7 @@ class TestExecutionModel:
         for i, case_id in enumerate(case_id_formats):
             exec_data = {
                 "pytest_case_id": case_id,
+                "task_name": f"案例ID格式测试{i}",
                 "status": "passed",
                 "start_time": datetime(2023, 10, 1, 10, i, 0)
             }

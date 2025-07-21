@@ -3,6 +3,7 @@ import { BaseModel } from './common';
 // 执行记录基础数据
 export interface ExecutionBase {
   pytest_case_id: string;
+  task_name: string;
   status: string;
   start_time: string;
   end_time?: string;
