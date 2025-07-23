@@ -64,9 +64,9 @@ const getExecutionStatusText = (status: string): string => {
 // 获取优先级颜色
 const getPriorityColor = (priority: string): string => {
   const colorMap: Record<string, string> = {
-    'high': '#f5222d',
-    'medium': '#faad14',
-    'low': '#52c41a'
+    'BVT': '#f5222d',      // 红色 - 最高优先级
+    'Level1': '#faad14',   // 橙色 - 中等优先级
+    'Level2': '#52c41a'    // 绿色 - 低优先级
   };
   return colorMap[priority] || '#d9d9d9';
 };
@@ -74,9 +74,9 @@ const getPriorityColor = (priority: string): string => {
 // 获取优先级文本
 const getPriorityText = (priority: string): string => {
   const textMap: Record<string, string> = {
-    'high': '高',
-    'medium': '中',
-    'low': '低'
+    'BVT': 'BVT',
+    'Level1': 'Level1',
+    'Level2': 'Level2'
   };
   return textMap[priority] || priority;
 };

@@ -66,9 +66,9 @@ export interface PytestCaseStats {
 
 // 优先级选项
 export const PRIORITY_OPTIONS = [
-  { label: '高', value: 'high' },
-  { label: '中', value: 'medium' },
-  { label: '低', value: 'low' }
+  { label: 'BVT', value: 'BVT' },
+  { label: 'Level1', value: 'Level1' },
+  { label: 'Level2', value: 'Level2' }
 ] as const;
 
 // 常用标签

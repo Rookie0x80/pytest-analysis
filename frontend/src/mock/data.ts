@@ -22,7 +22,7 @@ class MockDataGenerator {
   // 生成模拟测试用例数据
   private generateMockCases(): void {
     const branches = ['main', 'develop', 'release', 'feature/new-ui'];
-    const priorities = ['high', 'medium', 'low'];
+    const priorities = ['BVT', 'Level1', 'Level2'];
     const authors = ['张三', '李四', '王五', '赵六', '钱七'];
     const epics = ['用户管理', '订单系统', '支付模块', '商品管理', '报表中心'];
     const features = ['登录', '注册', '购物车', '结算', '搜索', '推荐'];

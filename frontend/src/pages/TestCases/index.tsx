@@ -53,9 +53,9 @@ const TestCases: React.FC = () => {
       label: '优先级',
       type: 'select' as const,
       options: [
-        { label: '高', value: 'high' },
-        { label: '中', value: 'medium' },
-        { label: '低', value: 'low' },
+        { label: 'BVT', value: 'BVT' },
+        { label: 'Level1', value: 'Level1' },
+        { label: 'Level2', value: 'Level2' },
       ] as FilterOption[],
     },
     {
@@ -80,15 +80,25 @@ const TestCases: React.FC = () => {
   // 表格列配置
   const columns: TableColumn[] = [
     {
-      key: 'case_id',
-      title: '用例ID',
-      dataIndex: 'case_id',
-      width: 200,
-      render: (text: string) => (
-        <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>
-          {text}
-        </span>
+      key: 'priority',
+      title: '优先级',
+      dataIndex: 'priority',
+      width: 100,
+      render: (priority: string) => (
+        <StatusTag status={priority} type="priority" />
       ),
+    },
+    {
+      key: 'epic',
+      title: '一级分类',
+      dataIndex: 'epic',
+      width: 100,
+    },
+    {
+      key: 'feature',
+      title: '二级分类',
+      dataIndex: 'feature',
+      width: 100,
     },
     {
       key: 'title',
@@ -97,12 +107,35 @@ const TestCases: React.FC = () => {
       width: 300,
     },
     {
-      key: 'priority',
-      title: '优先级',
-      dataIndex: 'priority',
-      width: 100,
-      render: (priority: string) => (
-        <StatusTag status={priority} type="priority" />
+      key: 'tp_ids',
+      title: 'TP平台用例ID',
+      dataIndex: 'tp_ids',
+      width: 120,
+      render: (tp_ids: string[]) => {
+        if (!tp_ids || tp_ids.length === 0) {
+          return <span style={{ color: '#999' }}>-</span>;
+        }
+        return (
+          <Button
+            type="link"
+            size="small"
+            onClick={() => handleViewTpIds(tp_ids)}
+            style={{ padding: 0, height: 'auto' }}
+          >
+            {tp_ids.length} 个
+          </Button>
+        );
+      },
+    },
+    {
+      key: 'case_id',
+      title: 'pytest用例ID',
+      dataIndex: 'case_id',
+      width: 200,
+      render: (text: string) => (
+        <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>
+          {text}
+        </span>
       ),
     },
     {
@@ -113,31 +146,9 @@ const TestCases: React.FC = () => {
     },
     {
       key: 'branch',
-      title: '分支',
+      title: '代码分支',
       dataIndex: 'branch',
       width: 100,
-    },
-    {
-      key: 'epic',
-      title: 'Epic',
-      dataIndex: 'epic',
-      width: 150,
-    },
-    {
-      key: 'tp_ids',
-      title: 'TP平台用例ID',
-      dataIndex: 'tp_ids',
-      width: 160,
-      render: (tp_ids: string[]) => {
-        if (!tp_ids || tp_ids.length === 0) {
-          return <span style={{ color: '#999' }}>-</span>;
-        }
-        return (
-          <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>
-            {tp_ids.join(', ')}
-          </span>
-        );
-      },
     },
     {
       key: 'actions',
@@ -199,6 +210,48 @@ const TestCases: React.FC = () => {
     });
   };
 
+  // 查看TP平台用例ID列表
+  const handleViewTpIds = (tp_ids: string[]) => {
+    Modal.info({
+      title: 'TP平台用例ID列表',
+      width: 600,
+      content: (
+        <div style={{ marginTop: 16 }}>
+          <div style={{ marginBottom: 8 }}>
+            <strong>总数：</strong>{tp_ids.length} 个
+          </div>
+          <div style={{ marginBottom: 8 }}>
+            <strong>ID列表：</strong>
+          </div>
+          <div 
+            style={{ 
+              maxHeight: 300, 
+              overflow: 'auto', 
+              border: '1px solid #d9d9d9',
+              borderRadius: 4,
+              padding: 8,
+              backgroundColor: '#fafafa'
+            }}
+          >
+            {tp_ids.map((id, index) => (
+              <div 
+                key={index} 
+                style={{ 
+                  fontFamily: 'monospace', 
+                  fontSize: '12px',
+                  padding: '2px 0',
+                  borderBottom: index < tp_ids.length - 1 ? '1px solid #e8e8e8' : 'none'
+                }}
+              >
+                {id}
+              </div>
+            ))}
+          </div>
+        </div>
+      ),
+    });
+  };
+
   // 查看用例
   const handleView = (record: PytestCase) => {
     Modal.info({
@@ -240,7 +293,17 @@ const TestCases: React.FC = () => {
             </Space>
           </div>
           <div style={{ marginBottom: 8 }}>
-            <strong>TP平台ID：</strong>{record.tp_ids?.join(', ')}
+            <strong>TP平台ID：</strong>
+            {record.tp_ids && record.tp_ids.length > 0 ? (
+              <Button
+                type="link"
+                size="small"
+                onClick={() => handleViewTpIds(record.tp_ids || [])}
+                style={{ padding: 0, height: 'auto' }}
+              >
+                {record.tp_ids.length} 个，点击查看
+              </Button>
+            ) : '-'}
           </div>
           <div style={{ marginBottom: 8 }}>
             <strong>TP标题：</strong>{record.tp_title}
