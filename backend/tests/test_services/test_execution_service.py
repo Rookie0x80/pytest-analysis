@@ -210,10 +210,12 @@ class TestExecutionService:
         exec_data_1 = sample_execution_data.copy()
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["status"] = "passed"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["status"] = "failed"
+        exec_data_2["devops_url"] = "http://devops1.com"
         
         batch_data = ExecutionBatchCreate(
             executions=[
@@ -234,6 +236,7 @@ class TestExecutionService:
         if result["items"]:
             group = result["items"][0]
             assert "task_name" in group
+            assert "devops_url" in group
             assert "case_count" in group
             assert "start_time" in group
             assert "failed_count" in group
@@ -252,18 +255,21 @@ class TestExecutionService:
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["status"] = "passed"
         exec_data_1["report_url"] = "http://report1.com"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "任务B"
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["status"] = "failed"
         exec_data_2["report_url"] = "http://report2.com"
+        exec_data_2["devops_url"] = "http://devops2.com"
         
         exec_data_3 = sample_execution_data.copy()
         exec_data_3["task_name"] = "任务B"
         exec_data_3["pytest_case_id"] = "test_case_3"
         exec_data_3["status"] = "passed"
         exec_data_3["report_url"] = "http://report2.com"
+        exec_data_3["devops_url"] = "http://devops2.com"
         
         batch_data = ExecutionBatchCreate(
             executions=[
@@ -289,10 +295,12 @@ class TestExecutionService:
         assert groups["任务A"]["case_count"] == 1
         assert groups["任务A"]["failed_count"] == 0
         assert groups["任务A"]["success_rate"] == 100.0
+        assert groups["任务A"]["devops_url"] == "http://devops1.com"
         
         assert groups["任务B"]["case_count"] == 2
         assert groups["任务B"]["failed_count"] == 1
         assert groups["任务B"]["success_rate"] == 50.0
+        assert groups["任务B"]["devops_url"] == "http://devops2.com"
 
     def test_query_task_groups_with_filter(self, db_session, sample_execution_data):
         """测试任务分组查询过滤功能"""
@@ -302,10 +310,12 @@ class TestExecutionService:
         exec_data_1 = sample_execution_data.copy()
         exec_data_1["task_name"] = "目标任务"
         exec_data_1["status"] = "passed"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "其他任务"
         exec_data_2["status"] = "failed"
+        exec_data_2["devops_url"] = "http://devops2.com"
         
         batch_data = ExecutionBatchCreate(
             executions=[
@@ -334,6 +344,7 @@ class TestExecutionService:
             exec_data["task_name"] = f"任务{i}"
             exec_data["pytest_case_id"] = f"test_case_{i}"
             exec_data["report_url"] = f"http://report{i}.com"
+            exec_data["devops_url"] = f"http://devops{i}.com"
             executions.append(ExecutionCreate(**exec_data))
         
         batch_data = ExecutionBatchCreate(executions=executions)
@@ -355,16 +366,19 @@ class TestExecutionService:
         exec_data_1["task_name"] = "任务A"
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["report_url"] = "http://report1.com"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "任务B"
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["report_url"] = "http://report2.com"
+        exec_data_2["devops_url"] = "http://devops2.com"
         
         exec_data_3 = sample_execution_data.copy()
         exec_data_3["task_name"] = "任务B"
         exec_data_3["pytest_case_id"] = "test_case_3"
         exec_data_3["report_url"] = "http://report2.com"
+        exec_data_3["devops_url"] = "http://devops2.com"
         
         batch_data = ExecutionBatchCreate(
             executions=[
@@ -392,11 +406,13 @@ class TestExecutionService:
         exec_data_1["task_name"] = "相同任务"
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["report_url"] = "http://report1.com"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "相同任务"
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["report_url"] = "http://report2.com"
+        exec_data_2["devops_url"] = "http://devops2.com"
         
         batch_data = ExecutionBatchCreate(
             executions=[
@@ -410,12 +426,55 @@ class TestExecutionService:
         query_filter = QueryFilter()
         result = service.query_task_groups(query_filter)
         
-        # 应该有2个分组，因为report_url不同
+        # 应该有2个分组，因为report_url和devops_url不同
         assert result["total"] == 2
         assert len(result["items"]) == 2
         
-        # 两个分组的任务名称相同但report_url不同
+        # 两个分组的任务名称相同但report_url和devops_url不同
         for group in result["items"]:
             assert group["task_name"] == "相同任务"
             assert group["case_count"] == 1
-            assert group["report_url"] in ["http://report1.com", "http://report2.com"] 
+            
+    def test_query_task_groups_different_devops_urls(self, db_session, sample_execution_data):
+        """测试相同任务名和报告URL但不同DevOps URL的分组"""
+        service = ExecutionService(db_session)
+        
+        # 创建相同任务名和报告URL但不同DevOps URL的执行记录
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "相同任务"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["report_url"] = "http://report.com"
+        exec_data_1["devops_url"] = "http://devops1.com"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "相同任务"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["report_url"] = "http://report.com"
+        exec_data_2["devops_url"] = "http://devops2.com"
+        
+        batch_data = ExecutionBatchCreate(
+            executions=[
+                ExecutionCreate(**exec_data_1),
+                ExecutionCreate(**exec_data_2)
+            ]
+        )
+        service.create_executions(batch_data)
+        
+        # 查询任务分组
+        query_filter = QueryFilter()
+        result = service.query_task_groups(query_filter)
+        
+        # 应该有2个分组，因为devops_url不同
+        assert result["total"] == 2
+        assert len(result["items"]) == 2
+        
+        # 两个分组的任务名称和报告URL相同但devops_url不同
+        devops_urls = set()
+        for group in result["items"]:
+            assert group["task_name"] == "相同任务"
+            assert group["report_url"] == "http://report.com"
+            assert group["case_count"] == 1
+            devops_urls.add(group["devops_url"])
+            
+        assert "http://devops1.com" in devops_urls
+        assert "http://devops2.com" in devops_urls

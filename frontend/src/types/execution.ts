@@ -38,6 +38,7 @@ export interface ExecutionBatchCreate {
 export interface TaskGroupItem {
   task_name: string;
   report_url?: string;
+  devops_url?: string;
   case_count: number;
   start_time: string;
   end_time?: string;

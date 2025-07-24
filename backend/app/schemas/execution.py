@@ -58,6 +58,7 @@ class TaskGroupItem(BaseModel):
     """任务分组项"""
     task_name: str = Field(..., description="任务名称")
     report_url: Optional[str] = Field(None, description="报告URL")
+    devops_url: Optional[str] = Field(None, description="DevOps平台URL")
     case_count: int = Field(..., description="用例数量")
     start_time: datetime = Field(..., description="整体开始时间（最早）")
     end_time: Optional[datetime] = Field(None, description="整体结束时间（最晚）")

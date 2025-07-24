@@ -204,6 +204,16 @@ const TaskView: React.FC = () => {
                             报告
                         </Button>
                     )}
+                    {record.devops_url && (
+                        <Button
+                            type="text"
+                            size="small"
+                            icon={<LinkOutlined />}
+                            onClick={() => window.open(record.devops_url, '_blank')}
+                        >
+                            DevOps
+                        </Button>
+                    )}
                 </Space>
             ),
         },
@@ -315,6 +325,14 @@ const TaskView: React.FC = () => {
                                 {record.report_url ? (
                                     <a href={record.report_url} target="_blank" rel="noopener noreferrer">
                                         查看报告
+                                    </a>
+                                ) : '无'}
+                            </div>
+                            <div style={{ marginBottom: 8 }}>
+                                <strong>DevOps URL：</strong>
+                                {record.devops_url ? (
+                                    <a href={record.devops_url} target="_blank" rel="noopener noreferrer">
+                                        查看DevOps
                                     </a>
                                 ) : '无'}
                             </div>

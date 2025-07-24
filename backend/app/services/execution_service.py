@@ -82,16 +82,17 @@ class ExecutionService:
     
     def query_task_groups(self, query_filter: QueryFilter) -> Dict[str, Any]:
         """按任务分组查询执行记录"""
-        # 基础查询，按task_name和report_url分组
+        # 基础查询，按task_name、report_url和devops_url分组
         query = self.db.query(
             Execution.task_name,
             Execution.report_url,
+            Execution.devops_url,
             func.count(Execution.id).label('case_count'),
             func.min(Execution.start_time).label('start_time'),
             func.max(Execution.end_time).label('end_time'),
             func.sum(case((Execution.status == 'failed', 1), else_=0)).label('failed_count'),
             func.sum(case((Execution.status.in_(['passed', 'success']), 1), else_=0)).label('success_count')
-        ).group_by(Execution.task_name, Execution.report_url)
+        ).group_by(Execution.task_name, Execution.report_url, Execution.devops_url)
         
         # 应用过滤条件
         if query_filter.filter:
@@ -147,6 +148,7 @@ class ExecutionService:
             items.append({
                 'task_name': result.task_name,
                 'report_url': result.report_url,
+                'devops_url': result.devops_url,
                 'case_count': result.case_count,
                 'start_time': result.start_time,
                 'end_time': result.end_time,
@@ -236,12 +238,13 @@ class ExecutionService:
         query = self.db.query(
             Execution.task_name,
             Execution.report_url,
+            Execution.devops_url,
             func.count(Execution.id).label('case_count'),
             func.min(Execution.start_time).label('start_time'),
             func.max(Execution.end_time).label('end_time'),
             func.sum(case((Execution.status == 'failed', 1), else_=0)).label('failed_count'),
             func.sum(case((Execution.status.in_(['passed', 'success']), 1), else_=0)).label('success_count')
-        ).group_by(Execution.task_name, Execution.report_url)
+        ).group_by(Execution.task_name, Execution.report_url, Execution.devops_url)
         
         results = query.all()
         

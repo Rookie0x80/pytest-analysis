@@ -304,10 +304,12 @@ class TestExecutionsAPI:
         exec_data_1 = sample_execution_data.copy()
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["status"] = "passed"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["status"] = "failed"
+        exec_data_2["devops_url"] = "http://devops1.com"
         
         # 创建执行记录
         client.post(
@@ -332,6 +334,7 @@ class TestExecutionsAPI:
         if data["data"]["total"] > 0:
             group = data["data"]["items"][0]
             assert "task_name" in group
+            assert "devops_url" in group
             assert "case_count" in group
             assert "start_time" in group
             assert "failed_count" in group
@@ -345,18 +348,21 @@ class TestExecutionsAPI:
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["status"] = "passed"
         exec_data_1["report_url"] = "http://report1.com"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "任务A"
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["status"] = "failed"
         exec_data_2["report_url"] = "http://report1.com"
+        exec_data_2["devops_url"] = "http://devops1.com"
         
         exec_data_3 = sample_execution_data.copy()
         exec_data_3["task_name"] = "任务B"
         exec_data_3["pytest_case_id"] = "test_case_3"
         exec_data_3["status"] = "passed"
         exec_data_3["report_url"] = "http://report2.com"
+        exec_data_3["devops_url"] = "http://devops2.com"
         
         # 创建执行记录
         client.post(
@@ -384,11 +390,13 @@ class TestExecutionsAPI:
             assert task_a_group["case_count"] == 2
             assert task_a_group["failed_count"] == 1
             assert task_a_group["success_rate"] == 50.0
+            assert task_a_group["devops_url"] == "http://devops1.com"
             
         if task_b_group:
             assert task_b_group["case_count"] == 1
             assert task_b_group["failed_count"] == 0
             assert task_b_group["success_rate"] == 100.0
+            assert task_b_group["devops_url"] == "http://devops2.com"
 
     def test_task_groups_query_with_pagination(self, client, sample_execution_data):
         """测试任务分组查询分页功能"""
@@ -399,6 +407,7 @@ class TestExecutionsAPI:
             exec_data["task_name"] = f"任务{i}"
             exec_data["pytest_case_id"] = f"test_case_{i}"
             exec_data["report_url"] = f"http://report{i}.com"
+            exec_data["devops_url"] = f"http://devops{i}.com"
             executions.append(exec_data)
         
         # 创建执行记录
@@ -425,10 +434,12 @@ class TestExecutionsAPI:
         exec_data_1 = sample_execution_data.copy()
         exec_data_1["task_name"] = "测试任务"
         exec_data_1["status"] = "passed"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "其他任务"
         exec_data_2["status"] = "failed"
+        exec_data_2["devops_url"] = "http://devops2.com"
         
         # 创建执行记录
         client.post(
@@ -458,16 +469,19 @@ class TestExecutionsAPI:
         exec_data_1 = sample_execution_data.copy()
         exec_data_1["task_name"] = "任务A"
         exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "任务B"
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["report_url"] = "http://report2.com"
+        exec_data_2["devops_url"] = "http://devops2.com"
         
         exec_data_3 = sample_execution_data.copy()
         exec_data_3["task_name"] = "任务B"
         exec_data_3["pytest_case_id"] = "test_case_3"
         exec_data_3["report_url"] = "http://report2.com"
+        exec_data_3["devops_url"] = "http://devops2.com"
         
         # 创建执行记录
         client.post(
@@ -498,16 +512,19 @@ class TestExecutionsAPI:
         exec_data_1["task_name"] = "任务A"
         exec_data_1["pytest_case_id"] = "test_case_1"
         exec_data_1["status"] = "passed"
+        exec_data_1["devops_url"] = "http://devops1.com"
         
         exec_data_2 = sample_execution_data.copy()
         exec_data_2["task_name"] = "任务A"
         exec_data_2["pytest_case_id"] = "test_case_2"
         exec_data_2["status"] = "failed"
+        exec_data_2["devops_url"] = "http://devops1.com"
         
         exec_data_3 = sample_execution_data.copy()
         exec_data_3["task_name"] = "任务B"
         exec_data_3["pytest_case_id"] = "test_case_3"
         exec_data_3["status"] = "passed"
+        exec_data_3["devops_url"] = "http://devops2.com"
         
         # 创建执行记录
         client.post(
@@ -535,4 +552,51 @@ class TestExecutionsAPI:
         assert stats["total_tasks"] >= 2  # 至少有2个任务
         assert stats["total_cases"] >= 3  # 至少有3个用例
         assert stats["failed_tasks"] >= 1  # 至少有1个失败的任务
-        assert 0 <= stats["avg_success_rate"] <= 100  # 成功率在0-100之间 
+        assert 0 <= stats["avg_success_rate"] <= 100  # 成功率在0-100之间
+    
+    def test_task_groups_with_different_devops_url(self, client, sample_execution_data):
+        """测试基于devops_url的分组逻辑"""
+        # 创建相同task_name和report_url但不同devops_url的测试数据
+        exec_data_1 = sample_execution_data.copy()
+        exec_data_1["task_name"] = "相同任务"
+        exec_data_1["pytest_case_id"] = "test_case_1"
+        exec_data_1["status"] = "passed"
+        exec_data_1["report_url"] = "http://report.com"
+        exec_data_1["devops_url"] = "http://devops1.com"
+        
+        exec_data_2 = sample_execution_data.copy()
+        exec_data_2["task_name"] = "相同任务"
+        exec_data_2["pytest_case_id"] = "test_case_2"
+        exec_data_2["status"] = "failed"
+        exec_data_2["report_url"] = "http://report.com"
+        exec_data_2["devops_url"] = "http://devops2.com"  # 不同的devops_url
+        
+        # 创建执行记录
+        client.post(
+            "/api/v1/executions/create",
+            json={"executions": [exec_data_1, exec_data_2]}
+        )
+        
+        # 查询任务分组
+        response = client.post(
+            "/api/v1/executions/task-groups",
+            json={}
+        )
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        
+        # 验证分组结果 - 应该有两个不同的分组
+        assert data["data"]["total"] == 2  # 即使task_name和report_url相同，devops_url不同应该产生2个分组
+        
+        groups = data["data"]["items"]
+        devops_urls = [group["devops_url"] for group in groups]
+        assert "http://devops1.com" in devops_urls
+        assert "http://devops2.com" in devops_urls
+        
+        # 验证每个分组都只有一个用例
+        for group in groups:
+            assert group["case_count"] == 1
+            assert group["task_name"] == "相同任务"
+            assert group["report_url"] == "http://report.com" 
