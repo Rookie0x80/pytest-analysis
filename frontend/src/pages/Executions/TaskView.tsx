@@ -43,8 +43,14 @@ const TaskView: React.FC = () => {
         avg_duration: 0,
     });
 
+    // 排序状态管理
+    const [sortField, setSortField] = useState<string>('end_time');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
     useEffect(() => {
-        fetchTaskGroups();
+        fetchTaskGroups({
+            sort: { [sortField]: sortOrder }
+        });
         loadStats();
     }, [fetchTaskGroups]);
 
@@ -58,6 +64,16 @@ const TaskView: React.FC = () => {
         } catch (error) {
             console.error('Failed to load task groups stats:', error);
         }
+    };
+
+    // 排序变化处理
+    const handleSortChange = (field: string, order: 'asc' | 'desc'): void => {
+        setSortField(field);
+        setSortOrder(order);
+        fetchTaskGroups({
+            ...taskGroupsFilter,
+            sort: { [field]: order }
+        });
     };
 
     // 搜索字段配置
@@ -103,6 +119,7 @@ const TaskView: React.FC = () => {
             title: '用例数量',
             dataIndex: 'case_count',
             width: 100,
+            sorter: true,
             render: (count: number) => (
                 <span style={{ color: '#1890ff', fontWeight: 500 }}>{count}</span>
             ),
@@ -112,6 +129,7 @@ const TaskView: React.FC = () => {
             title: '成功率',
             dataIndex: 'success_rate',
             width: 150,
+            sorter: true,
             render: (rate: number) => {
                 const getColor = (rate: number) => {
                     if (rate >= 90) return '#52c41a';
@@ -139,6 +157,7 @@ const TaskView: React.FC = () => {
             title: '失败数量',
             dataIndex: 'failed_count',
             width: 100,
+            sorter: true,
             render: (count: number) => (
                 <span style={{
                     color: count > 0 ? '#f5222d' : '#52c41a',
@@ -153,6 +172,7 @@ const TaskView: React.FC = () => {
             title: '开始时间',
             dataIndex: 'start_time',
             width: 180,
+            sorter: true,
             render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm:ss'),
         },
         {
@@ -160,6 +180,7 @@ const TaskView: React.FC = () => {
             title: '结束时间',
             dataIndex: 'end_time',
             width: 180,
+            sorter: true,
             render: (time: string) => time ? dayjs(time).format('YYYY-MM-DD HH:mm:ss') : '-',
         },
         {
@@ -167,15 +188,32 @@ const TaskView: React.FC = () => {
             title: '执行时长',
             dataIndex: 'duration',
             width: 120,
+            sorter: true,
             render: (_: any, record: TaskGroupItem) => {
                 if (!record.start_time || !record.end_time) return '-';
-                const duration = dayjs(record.end_time).diff(dayjs(record.start_time), 'minute');
-                if (duration < 60) {
-                    return `${duration}分钟`;
-                } else if (duration < 1440) {
-                    return `${Math.floor(duration / 60)}小时${duration % 60}分钟`;
+                
+                const totalSeconds = dayjs(record.end_time).diff(dayjs(record.start_time), 'second');
+                
+                if (totalSeconds < 60) {
+                    // 不足一分钟时显示xx秒
+                    return `${totalSeconds}秒`;
+                } else if (totalSeconds < 3600) {
+                    // 超过一分钟不足一小时时显示xx分xx秒
+                    const minutes = Math.floor(totalSeconds / 60);
+                    const seconds = totalSeconds % 60;
+                    return `${minutes}分${seconds}秒`;
+                } else if (totalSeconds < 86400) {
+                    // 超过一小时不足一天时显示xx时xx分xx秒
+                    const hours = Math.floor(totalSeconds / 3600);
+                    const minutes = Math.floor((totalSeconds % 3600) / 60);
+                    const seconds = totalSeconds % 60;
+                    return `${hours}时${minutes}分${seconds}秒`;
                 } else {
-                    return `${Math.floor(duration / 1440)}天`;
+                    // 超过一天时显示xx天xx时xx分
+                    const days = Math.floor(totalSeconds / 86400);
+                    const hours = Math.floor((totalSeconds % 86400) / 3600);
+                    const minutes = Math.floor((totalSeconds % 3600) / 60);
+                    return `${days}天${hours}时${minutes}分`;
                 }
             },
         },
@@ -256,6 +294,7 @@ const TaskView: React.FC = () => {
             filter,
             page: 1,
             limit: taskGroupsFilter.limit,
+            sort: { [sortField]: sortOrder }
         });
     };
 
@@ -264,6 +303,7 @@ const TaskView: React.FC = () => {
         fetchTaskGroups({
             page: 1,
             limit: taskGroupsFilter.limit,
+            sort: { [sortField]: sortOrder }
         });
     };
 
@@ -273,6 +313,7 @@ const TaskView: React.FC = () => {
             ...taskGroupsFilter,
             page,
             limit: pageSize,
+            sort: { [sortField]: sortOrder }
         });
     };
 
@@ -346,7 +387,9 @@ const TaskView: React.FC = () => {
 
     // 刷新数据
     const handleRefresh = () => {
-        fetchTaskGroups();
+        fetchTaskGroups({
+            sort: { [sortField]: sortOrder }
+        });
         loadStats();
     };
 
@@ -436,6 +479,12 @@ const TaskView: React.FC = () => {
                 current={taskGroupsFilter.page}
                 pageSize={taskGroupsFilter.limit}
                 onPageChange={handlePageChange}
+                onSortChange={(field, order) => {
+                    if (field && order) {
+                        const sortOrder = order === 'ascend' ? 'asc' : 'desc';
+                        handleSortChange(field, sortOrder);
+                    }
+                }}
                 style={{ marginTop: 16 }}
             />
         </div>

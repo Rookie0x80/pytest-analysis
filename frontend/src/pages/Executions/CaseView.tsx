@@ -42,8 +42,14 @@ const CaseView: React.FC = () => {
     today_count: 0,
   });
 
+  // 排序状态管理
+  const [sortField, setSortField] = useState<string>('end_time');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
   useEffect(() => {
-    fetchExecutions();
+    fetchExecutions({
+      sort: { [sortField]: sortOrder }
+    });
     loadStats();
   }, [fetchExecutions]);
 
@@ -55,6 +61,16 @@ const CaseView: React.FC = () => {
     } catch (error) {
       console.error('Failed to load stats:', error);
     }
+  };
+
+  // 排序变化处理
+  const handleSortChange = (field: string, order: 'asc' | 'desc'): void => {
+    setSortField(field);
+    setSortOrder(order);
+    fetchExecutions({
+      ...searchFilter,
+      sort: { [field]: order }
+    });
   };
 
   // 搜索字段配置
@@ -133,6 +149,7 @@ const CaseView: React.FC = () => {
       title: '开始时间',
       dataIndex: 'start_time',
       width: 180,
+      sorter: true,
       render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm:ss'),
     },
     {
@@ -140,6 +157,7 @@ const CaseView: React.FC = () => {
       title: '结束时间',
       dataIndex: 'end_time',
       width: 180,
+      sorter: true,
       render: (time: string) => time ? dayjs(time).format('YYYY-MM-DD HH:mm:ss') : '-',
     },
     {
@@ -147,14 +165,26 @@ const CaseView: React.FC = () => {
       title: '执行时长',
       dataIndex: 'duration',
       width: 120,
+      sorter: true,
       render: (duration: number) => {
         if (!duration) return '-';
-        if (duration < 60) {
-          return `${duration.toFixed(2)}s`;
-        } else if (duration < 3600) {
-          return `${(duration / 60).toFixed(1)}m`;
+        
+        const totalSeconds = Math.floor(duration);
+        
+        if (totalSeconds < 60) {
+          // 不足一分钟时显示xx秒
+          return `${totalSeconds}秒`;
+        } else if (totalSeconds < 3600) {
+          // 超过一分钟不足一小时时显示xx分xx秒
+          const minutes = Math.floor(totalSeconds / 60);
+          const seconds = totalSeconds % 60;
+          return `${minutes}分${seconds}秒`;
         } else {
-          return `${(duration / 3600).toFixed(1)}h`;
+          // 超过一小时时显示xx时xx分xx秒
+          const hours = Math.floor(totalSeconds / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const seconds = totalSeconds % 60;
+          return `${hours}时${minutes}分${seconds}秒`;
         }
       },
     },
@@ -243,6 +273,7 @@ const CaseView: React.FC = () => {
       filter,
       page: 1,
       limit: searchFilter.limit,
+      sort: { [sortField]: sortOrder }
     });
   };
 
@@ -251,6 +282,7 @@ const CaseView: React.FC = () => {
     fetchExecutions({
       page: 1,
       limit: searchFilter.limit,
+      sort: { [sortField]: sortOrder }
     });
   };
 
@@ -260,6 +292,7 @@ const CaseView: React.FC = () => {
       ...searchFilter,
       page,
       limit: pageSize,
+      sort: { [sortField]: sortOrder }
     });
   };
 
@@ -321,7 +354,9 @@ const CaseView: React.FC = () => {
 
   // 刷新数据
   const handleRefresh = () => {
-    fetchExecutions();
+    fetchExecutions({
+      sort: { [sortField]: sortOrder }
+    });
     loadStats();
   };
 
@@ -417,6 +452,12 @@ const CaseView: React.FC = () => {
         current={searchFilter.page}
         pageSize={searchFilter.limit}
         onPageChange={handlePageChange}
+        onSortChange={(field, order) => {
+          if (field && order) {
+            const sortOrder = order === 'ascend' ? 'asc' : 'desc';
+            handleSortChange(field, sortOrder);
+          }
+        }}
         style={{ marginTop: 16 }}
       />
     </div>

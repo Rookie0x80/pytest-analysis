@@ -23,6 +23,7 @@ const DataTable = <T extends Record<string, any>>({
   showPagination = true,
   onPageChange,
   onSortChange,
+  onChange,
   ...rest
 }: DataTableProps<T>) => {
   // 转换列配置
@@ -30,14 +31,6 @@ const DataTable = <T extends Record<string, any>>({
     ...col,
     dataIndex: col.dataIndex || col.key,
     sorter: col.sorter ? true : false,
-    onHeaderCell: col.sorter ? () => ({
-      onClick: () => {
-        // 处理排序逻辑
-        if (onSortChange) {
-          onSortChange(col.key, 'ascend');
-        }
-      }
-    }) : undefined
   }));
 
   // 分页配置
@@ -58,6 +51,18 @@ const DataTable = <T extends Record<string, any>>({
     }
   } : false;
 
+  // 处理表格变化事件
+  const handleTableChange = (pagination: any, filters: any, sorter: any, extra?: any) => {
+    // 如果有排序变化，调用onSortChange
+    if (onSortChange && sorter && sorter.field) {
+      onSortChange(sorter.field, sorter.order);
+    }
+    // 如果传入了onChange，也调用它
+    if (onChange) {
+      onChange(pagination, filters, sorter, extra);
+    }
+  };
+
   return (
     <Table
       columns={tableColumns}
@@ -66,6 +71,7 @@ const DataTable = <T extends Record<string, any>>({
       pagination={paginationConfig}
       size="middle"
       scroll={{ x: 'max-content' }}
+      onChange={handleTableChange}
       {...rest}
     />
   );

@@ -112,10 +112,14 @@ class ExecutionService:
             for field, direction in query_filter.sort.items():
                 if field == 'task_name':
                     attr = Execution.task_name
+                elif field == 'duration':
+                    attr = func.sum(Execution.duration)
                 elif field == 'case_count':
                     attr = func.count(Execution.id)
                 elif field == 'start_time':
                     attr = func.min(Execution.start_time)
+                elif field == 'end_time':
+                    attr = func.max(Execution.end_time)
                 elif field == 'failed_count':
                     attr = func.sum(case((Execution.status == 'failed', 1), else_=0))
                 elif field == 'success_rate':
