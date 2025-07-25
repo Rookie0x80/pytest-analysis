@@ -65,7 +65,7 @@ const RecentExecutions: React.FC<RecentExecutionsProps> = ({
             type="text"
             size="small"
             icon={<EyeOutlined />}
-            onClick={() => navigate(`/executions/${record.id}`)}
+            onClick={() => navigate(`/executions/cases`)}
           >
             详情
           </Button>
@@ -88,7 +88,7 @@ const RecentExecutions: React.FC<RecentExecutionsProps> = ({
     <Card 
       title={
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Title level={5} style={{ margin: 0 }}>最近执行记录</Title>
+          <Title level={5} style={{ margin: 0 }}>最近执行用例</Title>
           <Button type="link" onClick={() => navigate('/executions')}>
             查看全部
           </Button>

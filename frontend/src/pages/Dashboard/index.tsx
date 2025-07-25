@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Row, Col, Card, Typography, Spin } from 'antd';
 import SummaryCards from './components/SummaryCards';
 import RecentExecutions from './components/RecentExecutions';
-import { Execution } from '../../types/execution';
+import RecentTasks from './components/RecentTasks';
+import { Execution, TaskGroupItem } from '../../types/execution';
 import pytestCaseService from '../../services/pytestCaseService';
 import executionService from '../../services/executionService';
 
@@ -13,6 +14,14 @@ interface DashboardData {
   totalExecutions: number;
   successRate: number;
   todayExecutions: number;
+  avgDuration: number;
+}
+
+interface TaskDashboardData {
+  totalTasks: number;
+  avgSuccessRate: number;
+  todayTasks: number;
+  avgDuration: number;
 }
 
 const Dashboard: React.FC = () => {
@@ -22,8 +31,16 @@ const Dashboard: React.FC = () => {
     totalExecutions: 0,
     successRate: 0,
     todayExecutions: 0,
+    avgDuration: 0,
+  });
+  const [taskSummaryData, setTaskSummaryData] = useState<TaskDashboardData>({
+    totalTasks: 0,
+    avgSuccessRate: 0,
+    todayTasks: 0,
+    avgDuration: 0,
   });
   const [recentExecutions, setRecentExecutions] = useState<Execution[]>([]);
+  const [recentTasks, setRecentTasks] = useState<TaskGroupItem[]>([]);
 
   useEffect(() => {
     loadDashboardData();
@@ -33,23 +50,44 @@ const Dashboard: React.FC = () => {
     setLoading(true);
     try {
       // 并行获取数据
-      const [caseStats, executionStats, recentData] = await Promise.all([
+      const [caseStats, executionStats, recentData, taskStats, recentTasksData] = await Promise.all([
         pytestCaseService.calculateStats(),
         executionService.stats(),
         executionService.getRecentExecutions(10),
+        executionService.taskGroupsStats(),
+        executionService.queryTaskGroups({ 
+          limit: 10, 
+          sort: { start_time: 'desc' } 
+        }),
       ]);
 
-      // 设置统计数据
+      // 设置用例统计数据
       setSummaryData({
         totalCases: caseStats.total,
         totalExecutions: executionStats.data?.total || 0,
         successRate: executionStats.data?.success_rate || 0,
         todayExecutions: executionStats.data?.today_count || 0,
+        avgDuration: executionStats.data?.avg_duration || 0,
       });
+
+      // 设置任务统计数据
+      if (taskStats.data) {
+        setTaskSummaryData({
+          totalTasks: taskStats.data.total_tasks,
+          avgSuccessRate: taskStats.data.avg_success_rate,
+          todayTasks: taskStats.data.today_tasks,
+          avgDuration: taskStats.data.avg_duration,
+        });
+      }
 
       // 设置最近执行记录
       if (recentData.data) {
         setRecentExecutions(recentData.data.items);
+      }
+
+      // 设置最近执行任务
+      if (recentTasksData.data) {
+        setRecentTasks(recentTasksData.data.items);
       }
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
@@ -73,10 +111,20 @@ const Dashboard: React.FC = () => {
       </div>
       
       {/* 统计卡片 */}
-      <SummaryCards data={summaryData} loading={loading} />
+      <SummaryCards 
+        data={summaryData} 
+        taskData={taskSummaryData} 
+        loading={loading} 
+      />
       
-      {/* 最近执行记录 */}
-      <RecentExecutions data={recentExecutions} loading={loading} />
+      {/* 最近执行记录区域 */}
+      <div style={{ marginBottom: 16 }}>
+        {/* 最近执行任务 */}
+        <RecentTasks data={recentTasks} loading={loading} />
+        
+        {/* 最近执行用例 */}
+        <RecentExecutions data={recentExecutions} loading={loading} />
+      </div>
       
       {/* 图表区域 */}
       <Row gutter={16}>
