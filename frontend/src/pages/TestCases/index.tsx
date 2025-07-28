@@ -5,7 +5,8 @@ import {
   Space, 
   Modal, 
   Row,
-  Col
+  Col,
+  Input
 } from 'antd';
 import { 
   EyeOutlined,
@@ -41,30 +42,27 @@ const TestCases: React.FC = () => {
   const [categorySelection, setCategorySelection] = useState<CategorySelection>({});
   // 当前搜索条件状态
   const [searchConditions, setSearchConditions] = useState<Record<string, any>>({});
+  // 分支筛选状态
+  const [branchFilter, setBranchFilter] = useState<string>('develop');
   // 重置触发器
   const [resetTrigger, setResetTrigger] = useState(0);
 
   useEffect(() => {
-    fetchCases();
+    // 初始化时使用默认分支进行搜索
+    fetchCases({
+      filter: { branch: 'develop' },
+      page: 1,
+      limit: searchFilter.limit,
+    });
   }, [fetchCases]);
 
-  // 搜索字段配置
+  // 搜索字段配置 (移除分支字段)
   const searchFields = [
     {
       key: 'keyword',
       label: '关键词',
       type: 'input' as const,
       placeholder: '搜索用例ID、标题、作者',
-    },
-    {
-      key: 'branch',
-      label: '分支',
-      type: 'select' as const,
-      options: [
-        { label: 'main', value: 'main' },
-        { label: 'develop', value: 'develop' },
-        { label: 'release', value: 'release' },
-      ] as FilterOption[],
     },
     {
       key: 'priority',
@@ -75,18 +73,6 @@ const TestCases: React.FC = () => {
         { label: 'Level1', value: 'Level1' },
         { label: 'Level2', value: 'Level2' },
       ] as FilterOption[],
-    },
-    {
-      key: 'author',
-      label: '作者',
-      type: 'input' as const,
-      placeholder: '输入作者名称',
-    },
-    {
-      key: 'epic',
-      label: 'Epic',
-      type: 'input' as const,
-      placeholder: '输入Epic名称',
     },
     {
       key: 'created_date',
@@ -188,9 +174,14 @@ const TestCases: React.FC = () => {
     },
   ];
 
-  // 合并筛选条件
-  const mergeFilters = (categoryFilter: CategorySelection, searchFilter: Record<string, any>): Record<string, any> => {
+  // 合并筛选条件 (包含分支筛选)
+  const mergeFilters = (categoryFilter: CategorySelection, searchFilter: Record<string, any>, branch: string): Record<string, any> => {
     const mergedFilter: Record<string, any> = { ...searchFilter };
+    
+    // 添加分支筛选
+    if (branch) {
+      mergedFilter.branch = branch;
+    }
     
     if (categoryFilter.epic) {
       mergedFilter.epic = categoryFilter.epic;
@@ -206,8 +197,8 @@ const TestCases: React.FC = () => {
   };
 
   // 执行查询
-  const executeSearch = (categoryFilter: CategorySelection, searchFilter: Record<string, any>) => {
-    const filter = mergeFilters(categoryFilter, searchFilter);
+  const executeSearch = (categoryFilter: CategorySelection, searchFilter: Record<string, any>, branch: string = branchFilter) => {
+    const filter = mergeFilters(categoryFilter, searchFilter, branch);
     
     fetchCases({
       filter,
@@ -231,7 +222,7 @@ const TestCases: React.FC = () => {
     }
 
     setCategorySelection(newCategorySelection);
-    executeSearch(newCategorySelection, searchConditions);
+    executeSearch(newCategorySelection, searchConditions, branchFilter);
   };
 
   // 搜索处理
@@ -251,21 +242,30 @@ const TestCases: React.FC = () => {
     });
 
     setSearchConditions(newSearchConditions);
-    executeSearch(categorySelection, newSearchConditions);
+    executeSearch(categorySelection, newSearchConditions, branchFilter);
   };
 
-  // 重置搜索条件（保留分类选择）
+  // 处理分支筛选变化
+  const handleBranchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newBranch = e.target.value;
+    setBranchFilter(newBranch);
+    executeSearch(categorySelection, searchConditions, newBranch);
+  };
+
+  // 重置搜索条件（保留分类选择和分支筛选）
   const handleResetSearch = () => {
     setSearchConditions({});
-    executeSearch(categorySelection, {});
+    executeSearch(categorySelection, {}, branchFilter);
   };
 
-  // 完全重置（清除所有条件）
+  // 完全重置（清除所有条件，分支重置为develop）
   const handleResetAll = () => {
     setCategorySelection({});
     setSearchConditions({});
+    setBranchFilter('develop');
     setResetTrigger(prev => prev + 1); // 触发CategoryTree重置
     fetchCases({
+      filter: { branch: 'develop' },
       page: 1,
       limit: searchFilter.limit,
     });
@@ -273,7 +273,7 @@ const TestCases: React.FC = () => {
 
   // 分页处理
   const handlePageChange = (page: number, pageSize: number) => {
-    const filter = mergeFilters(categorySelection, searchConditions);
+    const filter = mergeFilters(categorySelection, searchConditions, branchFilter);
     
     fetchCases({
       filter,
@@ -394,7 +394,7 @@ const TestCases: React.FC = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center',
-        marginBottom: 24,
+        marginBottom: 16,
         flexShrink: 0
       }}>
         <Title level={2} style={{ margin: 0 }}>测试用例</Title>
@@ -405,6 +405,20 @@ const TestCases: React.FC = () => {
         >
           重置所有筛选
         </Button>
+      </div>
+
+      {/* 分支筛选区域 */}
+      <div style={{ marginBottom: 16, flexShrink: 0 }}>
+        <Space align="center">
+          <span style={{ fontSize: '14px', color: '#666' }}>分支：</span>
+          <Input
+            value={branchFilter}
+            onChange={handleBranchChange}
+            placeholder="输入分支名称"
+            style={{ width: 200 }}
+            allowClear
+          />
+        </Space>
       </div>
 
       <Row gutter={16} style={{ height: 0, flex: 1 }}>

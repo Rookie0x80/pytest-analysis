@@ -219,9 +219,6 @@ const CategoryTree: React.FC<CategoryTreeProps> = ({ onSelect, loading: external
       title={
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Title level={5} style={{ margin: 0 }}>用例分类</Title>
-          <div style={{ fontSize: '12px', color: '#666' }}>
-            总计 {categoryData.total_cases} 个用例
-          </div>
         </div>
       }
       extra={
