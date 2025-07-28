@@ -5,7 +5,7 @@ from typing import Dict, Any
 from ...core.database import get_db
 from ...schemas.common import ResponseModel, QueryFilter
 from ...schemas.pytest_case import (
-    PytestCaseBatchCreate, PytestCaseUpdate, PytestCaseDelete
+    PytestCaseBatchCreate, PytestCaseUpdate, PytestCaseDelete, CategoryStatsResponse
 )
 from ...services.pytest_case_service import PytestCaseService
 
@@ -65,6 +65,24 @@ async def query_pytest_cases(
             )
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/category_stats", response_model=ResponseModel)
+async def get_category_stats(
+    db: Session = Depends(get_db)
+):
+    """获取用例类别统计"""
+    try:
+        service = PytestCaseService(db)
+        result = service.get_category_stats()
+        
+        return ResponseModel(
+            status="success",
+            message="Category statistics retrieved successfully",
+            data=result.model_dump()
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

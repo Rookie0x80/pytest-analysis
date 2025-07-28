@@ -2,7 +2,14 @@ from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 from ..models.pytest_case import PytestCase
-from ..schemas.pytest_case import PytestCaseCreate, PytestCaseBatchCreate
+from ..schemas.pytest_case import (
+    PytestCaseCreate, 
+    PytestCaseBatchCreate, 
+    CategoryStatsResponse, 
+    EpicInfo, 
+    FeatureInfo, 
+    StoryInfo
+)
 from ..schemas.common import QueryFilter, BatchCreateResponse, QueryResponse
 
 
@@ -91,6 +98,107 @@ class PytestCaseService:
         items = [item.to_dict() for item in query.all()]
         
         return QueryResponse(total=total, items=items)
+
+    def get_category_stats(self) -> CategoryStatsResponse:
+        """获取用例类别统计"""
+        # 获取所有用例
+        cases = self.db.query(PytestCase).all()
+        
+        # 构建嵌套统计数据结构
+        epic_stats = {}
+        
+        for case in cases:
+            epic = case.epic.strip() if case.epic else ""
+            feature = case.feature.strip() if case.feature else ""
+            story = case.story.strip() if case.story else ""
+            
+            # 处理异常场景
+            # 如果epic为空，不进行统计
+            if not epic:
+                continue
+            
+            # 初始化 epic
+            if epic not in epic_stats:
+                epic_stats[epic] = {
+                    'name': epic,
+                    'case_count': 0,
+                    'features': {}
+                }
+            
+            # 递增epic计数
+            epic_stats[epic]['case_count'] += 1
+            
+            # 如果feature为空，只统计epic信息
+            if not feature:
+                continue
+            
+            # 初始化 feature
+            if feature not in epic_stats[epic]['features']:
+                epic_stats[epic]['features'][feature] = {
+                    'name': feature,
+                    'case_count': 0,
+                    'stories': {}
+                }
+            
+            # 递增feature计数
+            epic_stats[epic]['features'][feature]['case_count'] += 1
+            
+            # 如果story为空，只统计epic和feature信息
+            if not story:
+                continue
+            
+            # 初始化 story
+            if story not in epic_stats[epic]['features'][feature]['stories']:
+                epic_stats[epic]['features'][feature]['stories'][story] = {
+                    'name': story,
+                    'case_count': 0
+                }
+            
+            # 递增story计数
+            epic_stats[epic]['features'][feature]['stories'][story]['case_count'] += 1
+        
+        # 转换为响应格式
+        epics = []
+        for epic_data in epic_stats.values():
+            features = []
+            for feature_data in epic_data['features'].values():
+                stories = [
+                    StoryInfo(
+                        name=story_data['name'],
+                        case_count=story_data['case_count']
+                    )
+                    for story_data in feature_data['stories'].values()
+                ]
+                
+                features.append(FeatureInfo(
+                    name=feature_data['name'],
+                    case_count=feature_data['case_count'],
+                    stories=stories
+                ))
+            
+            epics.append(EpicInfo(
+                name=epic_data['name'],
+                case_count=epic_data['case_count'],
+                features=features
+            ))
+        
+        # 计算总体统计（只统计有效的用例）
+        total_cases = sum(1 for case in cases if case.epic and case.epic.strip())
+        total_epics = len(epic_stats)
+        total_features = sum(len(epic['features']) for epic in epic_stats.values())
+        total_stories = sum(
+            len(feature['stories']) 
+            for epic in epic_stats.values() 
+            for feature in epic['features'].values()
+        )
+        
+        return CategoryStatsResponse(
+            total_cases=total_cases,
+            total_epics=total_epics,
+            total_features=total_features,
+            total_stories=total_stories,
+            epics=epics
+        )
     
     def update_case(self, case_id: int, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """更新测试用例"""

@@ -17,8 +17,42 @@ export interface PytestCaseBase {
   tp_title: string;
 }
 
-// 测试用例完整数据（包含ID和时间戳）
+// 测试用例完整数据
 export interface PytestCase extends BaseModel, PytestCaseBase {}
+
+// 批量创建测试用例
+export interface PytestCaseBatchCreate {
+  cases: PytestCaseBase[];
+}
+
+// Story信息
+export interface StoryInfo {
+  name: string;
+  case_count: number;
+}
+
+// Feature信息
+export interface FeatureInfo {
+  name: string;
+  case_count: number;
+  stories: StoryInfo[];
+}
+
+// Epic信息
+export interface EpicInfo {
+  name: string;
+  case_count: number;
+  features: FeatureInfo[];
+}
+
+// 类别统计响应
+export interface CategoryStatsResponse {
+  total_cases: number;
+  total_epics: number;
+  total_features: number;
+  total_stories: number;
+  epics: EpicInfo[];
+}
 
 // 创建测试用例数据
 export interface PytestCaseCreate extends PytestCaseBase {}
@@ -32,11 +66,6 @@ export interface PytestCaseUpdate {
 // 删除测试用例数据
 export interface PytestCaseDelete {
   id: number;
-}
-
-// 批量创建测试用例数据
-export interface PytestCaseBatchCreate {
-  cases: PytestCaseCreate[];
 }
 
 // 测试用例筛选条件

@@ -1,21 +1,32 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Typography, 
   Button, 
   Space, 
   Modal, 
+  Row,
+  Col
 } from 'antd';
 import { 
-  EyeOutlined 
+  EyeOutlined,
+  ReloadOutlined
 } from '@ant-design/icons';
 import SearchFilter from '../../components/Common/SearchFilter';
 import DataTable from '../../components/Common/DataTable';
 import StatusTag from '../../components/Common/StatusTag';
+import CategoryTree from './components/CategoryTree';
 import { PytestCase } from '../../types/pytestCase';
 import { TableColumn, FilterOption } from '../../types/common';
 import usePytestCaseStore from '../../stores/pytestCaseStore';
 
 const { Title } = Typography;
+
+// 分类选择状态
+interface CategorySelection {
+  epic?: string;
+  feature?: string;
+  story?: string;
+}
 
 const TestCases: React.FC = () => {
   const {
@@ -25,6 +36,13 @@ const TestCases: React.FC = () => {
     searchFilter,
     fetchCases,
   } = usePytestCaseStore();
+
+  // 当前分类选择状态
+  const [categorySelection, setCategorySelection] = useState<CategorySelection>({});
+  // 当前搜索条件状态
+  const [searchConditions, setSearchConditions] = useState<Record<string, any>>({});
+  // 重置触发器
+  const [resetTrigger, setResetTrigger] = useState(0);
 
   useEffect(() => {
     fetchCases();
@@ -170,22 +188,27 @@ const TestCases: React.FC = () => {
     },
   ];
 
-  // 搜索处理
-  const handleSearch = (values: Record<string, any>) => {
-    const filter: Record<string, any> = {};
+  // 合并筛选条件
+  const mergeFilters = (categoryFilter: CategorySelection, searchFilter: Record<string, any>): Record<string, any> => {
+    const mergedFilter: Record<string, any> = { ...searchFilter };
     
-    // 处理关键词搜索
-    if (values.keyword) {
-      filter.keyword = values.keyword;
+    if (categoryFilter.epic) {
+      mergedFilter.epic = categoryFilter.epic;
+    }
+    if (categoryFilter.feature) {
+      mergedFilter.feature = categoryFilter.feature;
+    }
+    if (categoryFilter.story) {
+      mergedFilter.story = categoryFilter.story;
     }
     
-    // 处理其他筛选条件
-    Object.keys(values).forEach(key => {
-      if (key !== 'keyword' && values[key]) {
-        filter[key] = values[key];
-      }
-    });
+    return mergedFilter;
+  };
 
+  // 执行查询
+  const executeSearch = (categoryFilter: CategorySelection, searchFilter: Record<string, any>) => {
+    const filter = mergeFilters(categoryFilter, searchFilter);
+    
     fetchCases({
       filter,
       page: 1,
@@ -193,8 +216,55 @@ const TestCases: React.FC = () => {
     });
   };
 
-  // 重置搜索
-  const handleReset = () => {
+  // 处理分类选择
+  const handleCategorySelect = (epic?: string, feature?: string, story?: string) => {
+    const newCategorySelection: CategorySelection = {};
+    
+    if (epic) {
+      newCategorySelection.epic = epic;
+    }
+    if (feature) {
+      newCategorySelection.feature = feature;
+    }
+    if (story) {
+      newCategorySelection.story = story;
+    }
+
+    setCategorySelection(newCategorySelection);
+    executeSearch(newCategorySelection, searchConditions);
+  };
+
+  // 搜索处理
+  const handleSearch = (values: Record<string, any>) => {
+    const newSearchConditions: Record<string, any> = {};
+    
+    // 处理关键词搜索
+    if (values.keyword) {
+      newSearchConditions.keyword = values.keyword;
+    }
+    
+    // 处理其他筛选条件
+    Object.keys(values).forEach(key => {
+      if (key !== 'keyword' && values[key]) {
+        newSearchConditions[key] = values[key];
+      }
+    });
+
+    setSearchConditions(newSearchConditions);
+    executeSearch(categorySelection, newSearchConditions);
+  };
+
+  // 重置搜索条件（保留分类选择）
+  const handleResetSearch = () => {
+    setSearchConditions({});
+    executeSearch(categorySelection, {});
+  };
+
+  // 完全重置（清除所有条件）
+  const handleResetAll = () => {
+    setCategorySelection({});
+    setSearchConditions({});
+    setResetTrigger(prev => prev + 1); // 触发CategoryTree重置
     fetchCases({
       page: 1,
       limit: searchFilter.limit,
@@ -203,8 +273,10 @@ const TestCases: React.FC = () => {
 
   // 分页处理
   const handlePageChange = (page: number, pageSize: number) => {
+    const filter = mergeFilters(categorySelection, searchConditions);
+    
     fetchCases({
-      ...searchFilter,
+      filter,
       page,
       limit: pageSize,
     });
@@ -316,38 +388,64 @@ const TestCases: React.FC = () => {
     });
   };
 
-
-
   return (
-    <div>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', padding: '24px' }}>
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center',
-        marginBottom: 24 
+        marginBottom: 24,
+        flexShrink: 0
       }}>
-        <Title level={2}>测试用例</Title>
+        <Title level={2} style={{ margin: 0 }}>测试用例</Title>
+        <Button 
+          icon={<ReloadOutlined />}
+          onClick={handleResetAll}
+          type="default"
+        >
+          重置所有筛选
+        </Button>
       </div>
 
-      {/* 搜索筛选区域 */}
-      <SearchFilter
-        fields={searchFields}
-        onSearch={handleSearch}
-        onReset={handleReset}
-        loading={loading}
-      />
+      <Row gutter={16} style={{ height: 0, flex: 1 }}>
+        {/* 左侧分类树 */}
+        <Col span={4}>
+          <CategoryTree 
+            onSelect={handleCategorySelect}
+            loading={loading}
+            resetTrigger={resetTrigger}
+          />
+        </Col>
+        
+        {/* 右侧表格区域 */}
+        <Col span={20}>
+          <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* 搜索筛选区域 */}
+            <div style={{ marginBottom: 16 }}>
+              <SearchFilter
+                fields={searchFields}
+                onSearch={handleSearch}
+                onReset={handleResetSearch}
+                loading={loading}
+              />
+            </div>
 
-      {/* 数据表格 */}
-      <DataTable
-        columns={columns}
-        data={cases}
-        loading={loading}
-        total={total}
-        current={searchFilter.page}
-        pageSize={searchFilter.limit}
-        onPageChange={handlePageChange}
-        style={{ marginTop: 16 }}
-      />
+            {/* 数据表格 */}
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <DataTable
+                columns={columns}
+                data={cases}
+                loading={loading}
+                total={total}
+                current={searchFilter.page}
+                pageSize={searchFilter.limit}
+                onPageChange={handlePageChange}
+                style={{ height: '100%' }}
+              />
+            </div>
+          </div>
+        </Col>
+      </Row>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Dict
 from pydantic import BaseModel, Field
 from datetime import datetime
 
@@ -48,4 +48,33 @@ class PytestCaseResponse(PytestCaseBase):
     updated_at: datetime
     
     class Config:
-        from_attributes = True 
+        from_attributes = True
+
+
+class StoryInfo(BaseModel):
+    """Story信息"""
+    name: str = Field(..., description="Story名称")
+    case_count: int = Field(..., description="用例数量")
+
+
+class FeatureInfo(BaseModel):
+    """Feature信息"""
+    name: str = Field(..., description="Feature名称")
+    case_count: int = Field(..., description="用例数量")
+    stories: List[StoryInfo] = Field(..., description="Story列表")
+
+
+class EpicInfo(BaseModel):
+    """Epic信息"""
+    name: str = Field(..., description="Epic名称")
+    case_count: int = Field(..., description="用例数量")
+    features: List[FeatureInfo] = Field(..., description="Feature列表")
+
+
+class CategoryStatsResponse(BaseModel):
+    """类别统计响应"""
+    total_cases: int = Field(..., description="总用例数")
+    total_epics: int = Field(..., description="Epic总数")
+    total_features: int = Field(..., description="Feature总数")
+    total_stories: int = Field(..., description="Story总数")
+    epics: List[EpicInfo] = Field(..., description="Epic列表") 

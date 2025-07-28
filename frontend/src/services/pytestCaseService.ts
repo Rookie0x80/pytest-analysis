@@ -1,11 +1,13 @@
 import { post } from '../utils/request';
 import { 
   PytestCase, 
-  PytestCaseBatchCreate
+  PytestCaseBatchCreate,
+  CategoryStatsResponse
 } from '../types/pytestCase';
 import { ApiResponse, QueryFilter, PaginatedResponse, BatchCreateResponse } from '../types/common';
 import { config } from '../utils/config';
 import { mockApi } from '../mock/api';
+import { get } from '../utils/request';
 
 // 测试用例API服务
 const pytestCaseService = {
@@ -119,6 +121,24 @@ const pytestCaseService = {
         by_epic: {},
       };
     }
+  },
+
+  // 获取用例类别统计
+  getCategoryStats: async (): Promise<ApiResponse<CategoryStatsResponse>> => {
+    if (config.useMock) {
+      // TODO: 实现mock数据
+      return {
+        status: 'success',
+        data: {
+          total_cases: 0,
+          total_epics: 0,
+          total_features: 0,
+          total_stories: 0,
+          epics: []
+        }
+      };
+    }
+    return get('/pytest_cases/category_stats');
   }
 };
 
