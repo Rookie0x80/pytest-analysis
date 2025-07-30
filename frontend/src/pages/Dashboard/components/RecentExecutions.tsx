@@ -25,11 +25,6 @@ const RecentExecutions: React.FC<RecentExecutionsProps> = ({
       dataIndex: 'pytest_case_id',
       key: 'pytest_case_id',
       width: 300,
-      render: (text: string) => (
-        <Typography.Text ellipsis={{ tooltip: text }}>
-          {text}
-        </Typography.Text>
-      ),
     },
     {
       title: '状态',

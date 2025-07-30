@@ -85,18 +85,6 @@ const TaskView: React.FC = () => {
             placeholder: '搜索任务名称',
         },
         {
-            key: 'success_rate_range',
-            label: '成功率范围(%)',
-            type: 'input' as const,
-            placeholder: '如: 80-100',
-        },
-        {
-            key: 'case_count_range',
-            label: '用例数量范围',
-            type: 'input' as const,
-            placeholder: '如: 5-20',
-        },
-        {
             key: 'date_range',
             label: '执行时间',
             type: 'dateRange' as const,
@@ -264,24 +252,6 @@ const TaskView: React.FC = () => {
         // 处理任务名称搜索
         if (values.task_name) {
             filter.task_name = values.task_name;
-        }
-
-        // 处理成功率范围
-        if (values.success_rate_range) {
-            const range = values.success_rate_range.split('-');
-            if (range.length === 2) {
-                filter.success_rate_min = parseFloat(range[0]);
-                filter.success_rate_max = parseFloat(range[1]);
-            }
-        }
-
-        // 处理用例数量范围
-        if (values.case_count_range) {
-            const range = values.case_count_range.split('-');
-            if (range.length === 2) {
-                filter.case_count_min = parseInt(range[0]);
-                filter.case_count_max = parseInt(range[1]);
-            }
         }
 
         // 处理日期范围

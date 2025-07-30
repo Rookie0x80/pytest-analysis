@@ -52,12 +52,38 @@ class ExecutionService:
         # 应用过滤条件
         if query_filter.filter:
             for key, value in query_filter.filter.items():
-                if hasattr(Execution, key):
+                if key == 'pytest_case_id':
+                    # 用例ID模糊搜索
+                    if value and value.strip():
+                        query = query.filter(Execution.pytest_case_id.ilike(f'%{value.strip()}%'))
+                elif key == 'task_name':
+                    # 任务名称模糊搜索
+                    if value and value.strip():
+                        query = query.filter(Execution.task_name.ilike(f'%{value.strip()}%'))
+                elif key == 'start_time_start':
+                    # 开始时间范围 - 起始时间
+                    if value:
+                        query = query.filter(Execution.start_time >= value)
+                elif key == 'start_time_end':
+                    # 开始时间范围 - 结束时间（设置为当天结束时间）
+                    if value:
+                        end_datetime = f"{value} 23:59:59"
+                        query = query.filter(Execution.start_time <= end_datetime)
+                elif key == 'duration_min':
+                    # 执行时长范围 - 最小值
+                    if value is not None:
+                        query = query.filter(Execution.duration >= value)
+                elif key == 'duration_max':
+                    # 执行时长范围 - 最大值
+                    if value is not None:
+                        query = query.filter(Execution.duration <= value)
+                elif hasattr(Execution, key):
+                    # 其他字段的精确匹配筛选
                     if isinstance(value, list):
                         query = query.filter(getattr(Execution, key).in_(value))
                     else:
                         query = query.filter(getattr(Execution, key) == value)
-        
+
         # 获取总数
         total = query.count()
         
@@ -97,7 +123,21 @@ class ExecutionService:
         # 应用过滤条件
         if query_filter.filter:
             for key, value in query_filter.filter.items():
-                if hasattr(Execution, key):
+                if key == 'task_name':
+                    # 任务名称模糊搜索
+                    if value and value.strip():
+                        query = query.filter(Execution.task_name.ilike(f'%{value.strip()}%'))
+                elif key == 'start_time_start':
+                    # 开始时间范围 - 起始时间
+                    if value:
+                        query = query.filter(Execution.start_time >= value)
+                elif key == 'start_time_end':
+                    # 开始时间范围 - 结束时间（设置为当天结束时间）
+                    if value:
+                        end_datetime = f"{value} 23:59:59"
+                        query = query.filter(Execution.start_time <= end_datetime)
+                elif hasattr(Execution, key):
+                    # 其他字段的精确匹配筛选
                     if isinstance(value, list):
                         query = query.filter(getattr(Execution, key).in_(value))
                     else:

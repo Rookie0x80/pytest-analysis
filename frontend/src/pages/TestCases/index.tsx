@@ -73,12 +73,7 @@ const TestCases: React.FC = () => {
         { label: 'Level1', value: 'Level1' },
         { label: 'Level2', value: 'Level2' },
       ] as FilterOption[],
-    },
-    {
-      key: 'created_date',
-      label: '创建时间',
-      type: 'dateRange' as const,
-    },
+    }
   ];
 
   // 表格列配置

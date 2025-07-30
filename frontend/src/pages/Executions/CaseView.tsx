@@ -189,13 +189,6 @@ const CaseView: React.FC = () => {
       },
     },
     {
-      key: 'created_at',
-      title: '创建时间',
-      dataIndex: 'created_at',
-      width: 180,
-      render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm:ss'),
-    },
-    {
       key: 'actions',
       title: '操作',
       fixed: 'right',
