@@ -71,7 +71,18 @@ class PytestCaseService:
         # 应用过滤条件
         if query_filter.filter:
             for key, value in query_filter.filter.items():
-                if hasattr(PytestCase, key):
+                if key == 'keyword':
+                    # 关键词搜索：在多个字段中进行模糊匹配
+                    if value and value.strip():
+                        keyword = f"%{value.strip()}%"
+                        search_conditions = [
+                            PytestCase.case_id.ilike(keyword),
+                            PytestCase.title.ilike(keyword),
+                            PytestCase.author.ilike(keyword),
+                            PytestCase.description.ilike(keyword),
+                        ]
+                        query = query.filter(or_(*search_conditions))
+                elif hasattr(PytestCase, key):
                     if isinstance(value, list):
                         query = query.filter(getattr(PytestCase, key).in_(value))
                     else:

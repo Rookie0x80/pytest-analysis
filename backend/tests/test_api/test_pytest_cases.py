@@ -269,4 +269,103 @@ class TestPytestCasesAPI:
         data = response.json()
         assert len(data["data"]["items"]) == 2
         # 第一个应该是TC-002
-        assert data["data"]["items"][0]["case_id"] == "TC-002" 
+        assert data["data"]["items"][0]["case_id"] == "TC-002"
+
+    def test_query_with_keyword_search(self, client, sample_pytest_case_data):
+        """测试关键词搜索"""
+        # 创建多个测试用例，包含不同的关键词
+        test_cases = [
+            {
+                **sample_pytest_case_data,
+                "case_id": "TC-LOGIN-001", 
+                "title": "测试用户登录功能",
+                "author": "张三",
+                "description": "验证用户登录流程是否正常"
+            },
+            {
+                **sample_pytest_case_data,
+                "case_id": "TC-LOGOUT-002",
+                "title": "测试用户退出功能", 
+                "author": "李四",
+                "description": "验证用户退出登录流程"
+            },
+            {
+                **sample_pytest_case_data,
+                "case_id": "TC-REGISTER-003",
+                "title": "测试用户注册功能",
+                "author": "王五",
+                "description": "验证新用户注册流程"
+            }
+        ]
+        
+        client.post(
+            "/api/v1/pytest_cases/create",
+            json={"cases": test_cases}
+        )
+        
+        # 测试按case_id搜索
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "LOGIN"}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 1  # 只有LOGIN包含LOGIN关键词
+        
+        # 测试按title搜索
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "登录"}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 2  # 登录和退出登录
+        
+        # 测试按author搜索
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "张三"}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 1
+        assert data["data"]["items"][0]["author"] == "张三"
+        
+        # 测试按description搜索
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "注册"}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 1
+        assert data["data"]["items"][0]["title"] == "测试用户注册功能"
+        
+        # 测试不存在的关键词
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "不存在的关键词"}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 0
+        
+        # 测试空关键词
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": ""}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 3  # 应该返回所有用例
+        
+        # 测试关键词与其他筛选条件组合
+        response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "登录", "author": "张三"}}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"]["total"] == 1
+        assert data["data"]["items"][0]["author"] == "张三"
+        assert "登录" in data["data"]["items"][0]["title"] 

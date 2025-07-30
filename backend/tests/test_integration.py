@@ -190,10 +190,10 @@ class TestIntegration:
         
         # 1. 创建不同类型的用例
         test_cases = [
-            {**sample_pytest_case_data, "case_id": "TC-001", "priority": "high", "epic": "Authentication"},
-            {**sample_pytest_case_data, "case_id": "TC-002", "priority": "medium", "epic": "Authorization"},
-            {**sample_pytest_case_data, "case_id": "TC-003", "priority": "low", "epic": "Authentication"},
-            {**sample_pytest_case_data, "case_id": "TC-004", "priority": "high", "epic": "Payment"},
+            {**sample_pytest_case_data, "case_id": "TC-001", "priority": "high", "epic": "Authentication", "title": "用户登录功能测试", "author": "张三"},
+            {**sample_pytest_case_data, "case_id": "TC-002", "priority": "medium", "epic": "Authorization", "title": "权限验证测试", "author": "李四"},
+            {**sample_pytest_case_data, "case_id": "TC-003", "priority": "low", "epic": "Authentication", "title": "密码重置功能", "author": "张三"},
+            {**sample_pytest_case_data, "case_id": "TC-004", "priority": "high", "epic": "Payment", "title": "支付流程测试", "author": "王五"},
         ]
         
         client.post("/api/v1/pytest_cases/create", json={"cases": test_cases})
@@ -216,7 +216,46 @@ class TestIntegration:
         auth_data = auth_response.json()["data"]
         assert auth_data["total"] == 2
         
-        # 4. 创建不同状态的执行记录
+        # 4. 关键词搜索测试
+        # 按标题关键词搜索
+        keyword_response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "登录"}}
+        )
+        assert keyword_response.status_code == 200
+        keyword_data = keyword_response.json()["data"]
+        assert keyword_data["total"] == 1
+        assert "登录" in keyword_data["items"][0]["title"]
+        
+        # 按作者关键词搜索
+        author_keyword_response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "张三"}}
+        )
+        assert author_keyword_response.status_code == 200
+        author_keyword_data = author_keyword_response.json()["data"]
+        assert author_keyword_data["total"] == 2
+        
+        # 按用例ID关键词搜索
+        case_id_keyword_response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "TC-001"}}
+        )
+        assert case_id_keyword_response.status_code == 200
+        case_id_keyword_data = case_id_keyword_response.json()["data"]
+        assert case_id_keyword_data["total"] == 1
+        assert case_id_keyword_data["items"][0]["case_id"] == "TC-001"
+        
+        # 组合搜索：关键词+筛选条件
+        combined_response = client.post(
+            "/api/v1/pytest_cases/query",
+            json={"filter": {"keyword": "测试", "epic": "Authentication"}}
+        )
+        assert combined_response.status_code == 200
+        combined_data = combined_response.json()["data"]
+        assert combined_data["total"] == 1  # Authentication类别中包含"测试"的用例只有一个
+        
+        # 5. 创建不同状态的执行记录
         executions = [
             {**sample_execution_data, "pytest_case_id": "TC-001", "status": "passed"},
             {**sample_execution_data, "pytest_case_id": "TC-002", "status": "failed"},
@@ -226,7 +265,7 @@ class TestIntegration:
         
         client.post("/api/v1/executions/create", json={"executions": executions})
         
-        # 5. 按状态过滤执行记录
+        # 6. 按状态过滤执行记录
         passed_exec_response = client.post(
             "/api/v1/executions/query",
             json={"filter": {"status": "passed"}}
@@ -235,7 +274,7 @@ class TestIntegration:
         passed_exec_data = passed_exec_response.json()["data"]
         assert passed_exec_data["total"] == 2
         
-        # 6. 排序测试
+        # 7. 排序测试
         sorted_response = client.post(
             "/api/v1/pytest_cases/query",
             json={"sort": {"case_id": "desc"}}
